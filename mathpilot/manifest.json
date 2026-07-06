@@ -1,0 +1,25 @@
+{
+  "name": "MathPilot – Psy0/Psy1 Trainer",
+  "short_name": "MathPilot",
+  "description": "Mental math trainer for Air France Cadet Psy0 and Psy1 tests",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f0f4ff",
+  "theme_color": "#003087",
+  "orientation": "portrait-primary",
+  "categories": ["education", "utilities"],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

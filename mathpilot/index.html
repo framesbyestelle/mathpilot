@@ -1,0 +1,4191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>MathPilot – Psy Trainer</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#003087">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MathPilot">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ── Light theme (Air France inspired, softer palette) ── */
+:root {
+  --blue:      #0A2463;   /* AF navy */
+  --blue-mid:  #1A4A9C;   /* gradient partner */
+  --blue-light:#E6ECF8;   /* tinted bg for selected states */
+  --accent:    #C8A043;   /* AF gold — used for highlights */
+  --red:       #C8102E;   /* AF red — errors only */
+  --green:     #1E9E60;
+  --bg:        #F2F5FC;   /* soft blue-white */
+  --card:      #FFFFFF;
+  --border:    #E2E8F4;
+  --text:      #0D1B3E;
+  --text2:     #4A5A7A;   /* secondary text */
+  --muted:     #8494B0;
+  --shadow:    rgba(10,36,99,0.08);
+  --radius:    18px;
+  --transition: background 0.25s, color 0.25s, border-color 0.25s, box-shadow 0.25s;
+}
+
+/* ── Dark theme ── */
+[data-theme="dark"] {
+  --bg:        #0C1526;
+  --card:      #162039;
+  --border:    #243054;
+  --text:      #E8EDF8;
+  --text2:     #8FA4CC;
+  --muted:     #6A7FA0;
+  --shadow:    rgba(0,0,0,0.3);
+  --blue-light:#1A2D5A;
+  --blue:      #4A7BD4;
+  --blue-mid:  #3A68C0;
+}
+[data-theme="dark"] body {
+  background: radial-gradient(ellipse at top, #162039 0%, #0C1526 65%);
+  min-height: 100vh; min-height: 100dvh;
+}
+[data-theme="dark"] body.quiz-active {
+  background: radial-gradient(ellipse at top, #162039 0%, #0C1526 65%);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Raleway', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg); color: var(--text);
+  min-height: 100vh; min-height: 100dvh;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 16px;
+  transition: var(--transition);
+}
+body.quiz-active { padding: 0; overflow: hidden; height: 100vh; height: 100dvh; }
+
+/* smooth theme transition on all elements */
+*, *::before, *::after { transition: background-color 0.25s, border-color 0.25s, color 0.25s; }
+
+/* ─── HEADER ─── */
+header {
+  width: 100%; max-width: 480px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 0 20px;
+}
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo-icon {
+  width: 42px; height: 42px; flex-shrink: 0;
+  background: linear-gradient(145deg, #002157, #083d9e 55%, #1a56c4);
+  border-radius: 13px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 14px rgba(0,33,87,0.55);
+}
+.logo-text { font-size: 15px; font-weight: 800; color: var(--blue); line-height: 1.2; }
+.logo-sub  { font-size: 11px; color: var(--muted); font-weight: 800; }
+
+.header-right { display: flex; align-items: center; gap: 8px; }
+.dark-toggle {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: var(--card); border: 1.5px solid var(--border);
+  font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 1px 4px var(--shadow); touch-action: manipulation;
+}
+.stats-pill {
+  background: var(--card); border-radius: 20px; padding: 6px 14px;
+  font-size: 12px; color: var(--muted); font-weight: 700; border: 1.5px solid var(--border);
+  box-shadow: 0 1px 4px var(--shadow); cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* ─── SCREENS ─── */
+.screen { display: none; width: 100%; max-width: 480px; }
+.screen.active { display: flex; flex-direction: column; gap: 14px; }
+
+#screen-quiz.active {
+  position: fixed; inset: 0; max-width: 100%;
+  height: 100vh; height: 100dvh;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  gap: 8px; overflow: hidden; background: var(--bg);
+}
+
+/* ─── HOME ─── */
+.hero {
+  background: linear-gradient(135deg, var(--blue) 0%, var(--blue-mid) 100%);
+  border-radius: var(--radius); padding: 26px 22px; color: white; text-align: center;
+  box-shadow: 0 6px 24px rgba(10,36,99,0.25);
+}
+.hero h1 { font-size: 26px; font-weight: 700; margin-bottom: 6px; letter-spacing: 0.01em; }
+.hero p  { font-size: 13px; opacity: 0.8; line-height: 1.6; }
+.streak-bar {
+  background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 12px; padding: 8px 14px; margin-top: 16px;
+  display: flex; align-items: center; justify-content: space-between; font-size: 13px;
+}
+.streak-bar span { font-weight: 800; font-size: 16px; }
+
+.section-title {
+  font-size: 11px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.1em; padding: 0 2px;
+}
+
+/* ─── MODE CARDS ─── */
+.mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mode-card {
+  background: var(--card); border-radius: var(--radius); padding: 18px 16px;
+  cursor: pointer; border: 1.5px solid var(--border); transition: all 0.18s;
+  box-shadow: 0 2px 8px var(--shadow); touch-action: manipulation;
+}
+.mode-card:active { transform: scale(0.97); }
+.mode-card.selected { border-color: var(--blue); background: var(--blue-light); box-shadow: 0 0 0 3px var(--shadow); }
+.mode-icon { font-size: 24px; margin-bottom: 8px; }
+.mode-name { font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+.mode-desc { font-size: 12px; color: var(--text2); line-height: 1.4; }
+
+/* ─── CHIPS ─── */
+.chip-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip {
+  background: var(--card); border: 1.5px solid var(--border); border-radius: 20px;
+  padding: 8px 16px; font-size: 13px; font-weight: 700; cursor: pointer;
+  transition: all 0.15s; box-shadow: 0 1px 3px var(--shadow);
+  touch-action: manipulation; color: var(--text);
+}
+.chip.selected { background: var(--blue); border-color: var(--blue); color: white; }
+.chip:active { transform: scale(0.95); }
+
+/* ─── SETTINGS ─── */
+.settings-card {
+  background: var(--card); border-radius: var(--radius); border: 1.5px solid var(--border);
+  padding: 4px 18px; box-shadow: 0 2px 8px var(--shadow);
+}
+.setting-row {
+  display: flex; align-items: center; justify-content: space-between; padding: 14px 0;
+}
+.setting-row + .setting-row { border-top: 1px solid var(--border); }
+.setting-label { font-size: 14px; font-weight: 700; }
+.setting-sub   { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.toggle-group { display: flex; gap: 6px; }
+.toggle-btn {
+  padding: 7px 13px; border-radius: 9px; border: 1.5px solid var(--border);
+  background: var(--card); color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer;
+  transition: all 0.15s; touch-action: manipulation;
+}
+.toggle-btn.active { background: var(--blue); border-color: var(--blue); color: white; }
+
+/* ─── BUTTONS ─── */
+.btn-primary {
+  background: linear-gradient(135deg, var(--blue), var(--blue-mid));
+  color: white; border: none; border-radius: var(--radius);
+  padding: 18px; font-size: 16px; font-weight: 800; width: 100%; cursor: pointer;
+  transition: all 0.15s; box-shadow: 0 6px 20px rgba(10,36,99,0.3);
+  letter-spacing: 0.02em; touch-action: manipulation;
+}
+.btn-primary:active { transform: scale(0.98); opacity: 0.9; }
+.btn-secondary {
+  background: var(--card); color: var(--text2); border: 1.5px solid var(--border);
+  border-radius: var(--radius); padding: 14px; font-size: 14px; font-weight: 700;
+  width: 100%; cursor: pointer; transition: all 0.15s; touch-action: manipulation;
+}
+.btn-secondary:active { transform: scale(0.98); }
+
+/* ─── QUIZ HEADER ─── */
+.quiz-header {
+  display: flex; align-items: center; justify-content: space-between; padding: 4px 0;
+}
+.back-btn {
+  width: 36px; height: 36px; border-radius: 10px; background: var(--card);
+  border: 1.5px solid var(--border); color: var(--text); cursor: pointer; font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 1px 4px var(--shadow); touch-action: manipulation;
+}
+.quiz-progress-text { font-size: 13px; font-weight: 700; color: var(--muted); }
+.practice-timer {
+  font-size: 13px; font-weight: 700; color: var(--accent);
+  font-variant-numeric: tabular-nums; letter-spacing: 0.03em;
+  min-width: 38px; text-align: center;
+}
+.mode-badge {
+  background: var(--blue-light); color: var(--blue);
+  font-size: 11px; font-weight: 800; padding: 5px 11px;
+  border-radius: 20px; text-transform: uppercase; letter-spacing: 0.05em;
+}
+
+/* ─── SPRINT HEADER ─── */
+.sprint-header {
+  display: none;
+  align-items: center; justify-content: space-between; padding: 2px 0;
+}
+.sprint-countdown {
+  font-size: 32px; font-weight: 700; color: var(--text);
+  font-variant-numeric: tabular-nums; letter-spacing: -0.02em; min-width: 80px;
+}
+.sprint-countdown.urgent { color: var(--red); }
+.sprint-score-wrap { text-align: right; }
+.sprint-score-num { font-size: 28px; font-weight: 700; color: var(--blue); }
+.sprint-score-label { font-size: 10px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+.sprint-best-chip {
+  background: var(--accent); color: white; font-size: 10px; font-weight: 800;
+  padding: 2px 8px; border-radius: 10px; display: inline-block; margin-top: 2px;
+}
+
+/* ─── PROGRESS BAR ─── */
+.progress-track { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; flex-shrink: 0; }
+.progress-fill  { height: 100%; background: linear-gradient(90deg, var(--blue), var(--blue-mid)); border-radius: 3px; transition: width 0.3s ease; }
+
+/* ─── QUESTION CARD ─── */
+.question-card {
+  background: var(--card); border-radius: 20px; padding: 24px 20px;
+  text-align: center; box-shadow: 0 4px 20px var(--shadow); border: 1.5px solid var(--border);
+  position: relative; overflow: hidden; flex: 0 0 auto;
+}
+.question-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg, var(--blue), var(--accent));
+}
+.op-label {
+  font-size: 10px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 10px;
+}
+.question-text {
+  font-size: clamp(32px, 9vw, 48px); font-weight: 900;
+  letter-spacing: -0.02em; color: var(--text); line-height: 1.1;
+}
+.answer-hint { display: none; }
+
+/* ─── ANSWER AREA ─── */
+.answer-area {
+  background: var(--card); border-radius: 14px; padding: 10px 16px;
+  border: 1.5px solid var(--border); box-shadow: 0 2px 8px var(--shadow);
+  display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+}
+.answer-display {
+  flex: 1; font-size: 28px; font-weight: 800; color: var(--text);
+  text-align: center; min-height: 36px;
+  display: flex; align-items: center; justify-content: center; letter-spacing: 0.05em;
+}
+.answer-display.empty   { color: var(--border); }
+.answer-display.correct { color: var(--green); }
+.answer-display.wrong   { color: var(--red); }
+.clear-btn {
+  width: 38px; height: 38px; border-radius: 10px; background: var(--blue-light);
+  color: var(--blue); border: none; cursor: pointer; font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+
+/* ─── NUMPAD ─── */
+.numpad {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 7px; margin-top: auto; flex-shrink: 0;
+}
+.num-btn {
+  height: 52px; border-radius: 14px; border: 1.5px solid var(--border); background: var(--card);
+  font-size: 20px; font-weight: 700; color: var(--text); cursor: pointer;
+  box-shadow: 0 2px 6px var(--shadow); transition: background 0.1s;
+  display: flex; align-items: center; justify-content: center;
+  -webkit-tap-highlight-color: transparent; user-select: none; touch-action: manipulation;
+}
+.num-btn:active { background: var(--blue-light); border-color: var(--blue); }
+.num-btn.submit {
+  background: linear-gradient(135deg, var(--blue), var(--blue-mid));
+  color: white; border-color: transparent;
+  box-shadow: 0 4px 14px rgba(10,36,99,0.3); font-size: 18px;
+}
+.num-btn.submit:active { opacity: 0.85; }
+.num-btn.delete { background: var(--blue-light); color: var(--blue); border-color: var(--blue-light); font-size: 18px; }
+.num-btn.delete:active { background: var(--border); }
+
+/* ─── TABLE SUBMODE TOGGLE ─── */
+.table-submode-row {
+  display: flex; gap: 8px; background: var(--blue-light);
+  border-radius: 12px; padding: 4px;
+}
+.table-submode-btn {
+  flex: 1; padding: 10px 0; border-radius: 9px; border: none;
+  background: transparent; font-size: 13px; font-weight: 700;
+  cursor: pointer; touch-action: manipulation; color: var(--text2);
+  transition: all 0.15s;
+}
+.table-submode-btn.active {
+  background: var(--card); color: var(--blue);
+  box-shadow: 0 2px 8px var(--shadow);
+}
+
+/* ─── TABLE PICKER ─── */
+.table-picker-section { display: none; flex-direction: column; gap: 10px; }
+.table-picker-section.visible { display: flex; }
+.table-actions { display: flex; gap: 8px; }
+.table-action-btn {
+  flex: 1; padding: 9px 0; border-radius: 10px; border: 1.5px solid var(--border);
+  background: var(--card); font-size: 12px; font-weight: 700; cursor: pointer;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  transition: all 0.15s; color: var(--text);
+}
+.table-action-btn:active { background: var(--blue-light); border-color: var(--blue); }
+.table-grid {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px;
+}
+.table-btn {
+  aspect-ratio: 1; border-radius: 11px; border: 1.5px solid var(--border);
+  background: var(--card); font-size: 15px; font-weight: 700; color: var(--text); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 1px 4px var(--shadow); transition: all 0.12s;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.table-btn.selected { background: var(--blue); border-color: var(--blue); color: white; }
+.table-btn:active { transform: scale(0.90); }
+.table-count { font-size: 12px; color: var(--muted); font-weight: 700; text-align: center; }
+
+/* hide ops/diff in tables mode */
+.ops-section { display: flex; flex-direction: column; gap: 14px; }
+.ops-section.hidden { display: none; }
+
+/* ─── RESULTS ─── */
+.results-header {
+  background: linear-gradient(135deg, var(--blue), var(--blue-mid));
+  border-radius: var(--radius); padding: 24px 20px; text-align: center; color: white;
+}
+.results-emoji { font-size: 44px; margin-bottom: 6px; }
+.results-title { font-size: 22px; font-weight: 800; }
+.results-sub   { font-size: 14px; opacity: 0.85; margin-top: 4px; }
+
+/* Sprint result hero */
+.sprint-result-hero {
+  background: linear-gradient(135deg, var(--blue), var(--blue-mid));
+  border-radius: var(--radius); padding: 28px 20px; text-align: center; color: white;
+}
+.sprint-result-score { font-size: 72px; font-weight: 700; line-height: 1; }
+.sprint-result-label { font-size: 14px; opacity: 0.8; margin-top: 4px; }
+.sprint-result-title { font-size: 20px; font-weight: 800; margin-top: 12px; }
+.sprint-result-sub   { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+.new-best-badge {
+  display: inline-block; background: var(--accent); color: white;
+  font-size: 13px; font-weight: 800; padding: 4px 14px; border-radius: 20px; margin-top: 10px;
+}
+
+.stats-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+}
+.stat-card {
+  background: var(--card); border-radius: 14px; padding: 16px 8px;
+  text-align: center; box-shadow: 0 2px 8px var(--shadow); border: 1.5px solid var(--border);
+}
+.stat-value { font-size: 24px; font-weight: 700; color: var(--blue); }
+.stat-label { font-size: 11px; color: var(--muted); font-weight: 700; margin-top: 2px; }
+
+/* Scoreboard */
+.scoreboard-card {
+  background: var(--card); border-radius: var(--radius); border: 1.5px solid var(--border);
+  padding: 16px 18px; box-shadow: 0 2px 8px var(--shadow);
+}
+.scoreboard-title { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 12px; }
+.scoreboard-row {
+  display: flex; align-items: center; gap: 10px; padding: 7px 0;
+  border-bottom: 1px solid #f5f5f5; font-size: 13px;
+}
+.scoreboard-row:last-child { border: none; }
+.sb-rank  { width: 22px; font-size: 14px; text-align: center; }
+.sb-score { font-size: 18px; font-weight: 700; color: var(--blue); min-width: 36px; }
+.sb-date  { color: var(--muted); flex: 1; font-size: 12px; }
+.sb-acc   { font-size: 12px; font-weight: 700; }
+.sb-crown { font-size: 16px; }
+
+/* Breakdown */
+.breakdown-card {
+  background: var(--card); border-radius: var(--radius); border: 1.5px solid var(--border);
+  padding: 16px 18px; box-shadow: 0 2px 8px var(--shadow);
+}
+.breakdown-title { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 12px; }
+.breakdown-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.breakdown-op  { font-size: 20px; width: 28px; text-align: center; }
+.breakdown-bar-wrap { flex: 1; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+.breakdown-bar { height: 100%; border-radius: 4px; background: var(--blue); transition: width 0.5s ease; }
+.breakdown-pct { font-size: 13px; font-weight: 700; width: 38px; text-align: right; }
+
+/* All-time stats */
+.alltime-grid  { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.alltime-card  { background: var(--card); border-radius: 14px; padding: 16px; box-shadow: 0 2px 8px var(--shadow); border: 1.5px solid var(--border); }
+.alltime-value { font-size: 28px; font-weight: 700; color: var(--blue); }
+.alltime-label { font-size: 12px; color: var(--muted); font-weight: 700; margin-top: 2px; }
+
+/* ── Coach card ── */
+.coach-card {
+  background: linear-gradient(135deg, var(--blue) 0%, var(--blue-mid) 100%);
+  border-radius: var(--radius); padding: 16px 18px;
+  box-shadow: 0 4px 20px rgba(10,36,99,0.25);
+}
+[data-theme="dark"] .coach-card { box-shadow: 0 4px 20px rgba(0,0,0,0.45); }
+.coach-header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.coach-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255,255,255,0.72); }
+.coach-item { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 9px; }
+.coach-item:last-child { margin-bottom: 0; }
+.coach-num { font-size: 12px; font-weight: 900; color: rgba(255,255,255,0.4); min-width: 16px; padding-top: 2px; flex-shrink: 0; }
+.coach-text { font-size: 13px; font-weight: 600; color: #fff; line-height: 1.55; }
+.coach-text b { font-weight: 900; }
+
+/* ── Difficulty advisor ── */
+.diff-row { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+.diff-row:last-child { border: none; }
+.diff-op { font-size: 16px; width: 22px; text-align: center; flex-shrink: 0; margin-top: 2px; }
+.diff-right { flex: 1; }
+.diff-label { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 2px; display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.diff-why { font-size: 11px; color: var(--text2); line-height: 1.4; }
+.diff-chip { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 20px; }
+.diff-chip.ready  { background: rgba(30,158,96,0.15);  color: var(--green); }
+.diff-chip.close  { background: rgba(200,160,67,0.15); color: var(--accent); }
+.diff-chip.notyet { background: rgba(200,16,46,0.12);  color: var(--red); }
+.diff-chip.hold   { background: rgba(10,36,99,0.1);    color: var(--blue); }
+
+/* ── Pilotest map ── */
+.pilo-row { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.pilo-row:last-child { border: none; }
+.pilo-left { flex: 1; min-width: 0; }
+.pilo-section { font-size: 13px; font-weight: 700; color: var(--text); }
+.pilo-note { font-size: 10px; color: var(--muted); margin-top: 1px; font-weight: 600; }
+.pilo-right { text-align: right; flex-shrink: 0; }
+.pilo-speed { font-size: 15px; font-weight: 900; }
+.pilo-target { font-size: 10px; color: var(--muted); font-weight: 600; margin-top: 1px; }
+.pilo-status { font-size: 18px; flex-shrink: 0; min-width: 22px; text-align: center; }
+
+/* ── Inline op tip ── */
+.op-tip { font-size: 11px; color: var(--text2); margin-top: 5px; padding: 5px 8px; background: var(--blue-light); border-radius: 6px; line-height: 1.5; }
+.op-tip b { color: var(--blue); font-weight: 800; }
+
+/* ── Stats analytics ── */
+.readiness-card {
+  background: var(--card); border-radius: var(--radius);
+  border: 2.5px solid var(--border); padding: 16px 18px;
+  display: flex; align-items: center; gap: 14px;
+  box-shadow: 0 2px 12px var(--shadow); transition: border-color 0.4s;
+}
+.readiness-grade { font-size: 54px; font-weight: 900; line-height: 1; min-width: 60px; text-align: center; }
+.readiness-right { flex: 1; }
+.readiness-label { font-size: 16px; font-weight: 800; color: var(--text); margin-bottom: 1px; }
+.readiness-sub { font-size: 11px; color: var(--text2); margin-bottom: 8px; line-height: 1.4; }
+.readiness-progress { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.readiness-bar { height: 100%; border-radius: 3px; transition: width 0.9s ease; }
+
+.focus-card {
+  background: var(--blue-light); border: 1.5px solid var(--border);
+  border-radius: var(--radius); padding: 13px 15px;
+  display: flex; gap: 11px; align-items: flex-start;
+}
+.focus-icon { font-size: 22px; margin-top: 1px; }
+.focus-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 3px; }
+.focus-body { font-size: 13px; font-weight: 700; color: var(--text); line-height: 1.5; }
+
+.op-row { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.op-row:last-child { border: none; }
+.op-row-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.op-row-emoji { font-size: 16px; width: 22px; text-align: center; }
+.op-row-name { font-size: 13px; font-weight: 700; color: var(--text); flex: 1; }
+.op-row-acc { font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 20px; }
+.op-row-acc.acc-ok  { background: rgba(30,158,96,0.15); color: var(--green); }
+.op-row-acc.acc-mid { background: rgba(200,160,67,0.15); color: var(--accent); }
+.op-row-acc.acc-bad { background: rgba(200,16,46,0.12); color: var(--red); }
+.op-row-speed { font-size: 14px; font-weight: 900; }
+.speed-bar-wrap { height: 7px; background: var(--border); border-radius: 4px; overflow: visible; position: relative; }
+.speed-bar { height: 100%; border-radius: 4px; transition: width 0.7s ease; }
+.op-target { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--blue); opacity: 0.4; border-radius: 1px; }
+.target-label { font-size: 10px; color: var(--muted); text-align: right; margin-top: 5px; font-style: italic; }
+
+.table-heatmap { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin: 10px 0 8px; }
+.tc { aspect-ratio: 1; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: transform 0.1s; }
+.tc.tc-data:active { transform: scale(0.88); }
+.tc-n { font-size: 12px; font-weight: 900; line-height: 1; }
+.tc-t { font-size: 9px; font-weight: 600; margin-top: 2px; }
+.hm-legend { display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--muted); font-weight: 600; flex-wrap: wrap; }
+.hm-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.sprint-chart-wrap { width: 100%; }
+
+/* Practice records & table rows */
+.rec-row {
+  display: flex; align-items: baseline; justify-content: space-between;
+  padding: 7px 0; border-bottom: 1px solid var(--border); gap: 8px;
+}
+.rec-row:last-child { border: none; }
+.rec-key  { font-size: 13px; font-weight: 700; color: var(--text); white-space: nowrap; }
+.rec-vals { font-size: 12px; color: var(--text2); text-align: right; }
+.st-empty { font-size: 13px; color: var(--muted); font-style: italic; padding: 4px 0; }
+.st-table-note { font-size: 11px; color: var(--muted); font-weight: 500; text-transform: none; letter-spacing: 0; margin-left: 4px; }
+
+/* Feedback overlay */
+.feedback-overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 100; }
+.feedback-bubble {
+  background: white; border-radius: 20px; padding: 16px 28px; text-align: center;
+  box-shadow: 0 12px 48px rgba(0,0,0,0.2);
+  transform: scale(0.5); opacity: 0; transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.feedback-bubble.show { transform: scale(1); opacity: 1; pointer-events: all; }
+.feedback-bubble.correct-fb { border-top: 5px solid var(--green); }
+.feedback-bubble.wrong-fb   { border-top: 5px solid var(--red); }
+.feedback-emoji { font-size: 34px; margin-bottom: 2px; }
+.feedback-text  { font-size: 15px; font-weight: 800; color: var(--text); }
+.feedback-sub   { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+/* ─── CORRECT REVEAL (practice wrong answer) ─── */
+.correct-reveal {
+  display: none; margin-top: 14px; padding-top: 14px;
+  border-top: 1.5px solid var(--border); text-align: center;
+}
+.correct-reveal.show { display: block; }
+.correct-reveal-label {
+  font-size: 10px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 4px;
+}
+.correct-reveal-answer {
+  font-size: clamp(28px, 8vw, 42px); font-weight: 900; color: var(--green);
+  line-height: 1.1;
+}
+
+/* ─── SWIPE HINT ─── */
+.swipe-hint {
+  display: none; text-align: center; padding: 10px 0 2px;
+  font-size: 13px; font-weight: 700; color: var(--muted);
+  letter-spacing: 0.04em;
+}
+.swipe-hint.show { display: block; animation: swipe-nudge 1.6s ease-in-out infinite; }
+@keyframes swipe-nudge {
+  0%,100% { opacity: 0.45; transform: translateX(0); }
+  50%     { opacity: 1;    transform: translateX(-8px); }
+}
+
+/* Animations */
+@keyframes flash-green { 0%,100%{background:var(--card)} 50%{background:#dcfce7} }
+@keyframes flash-red   { 0%,100%{background:var(--card)} 50%{background:#fee2e2} }
+.flash-green { animation: flash-green 0.3s; }
+.flash-red   { animation: flash-red 0.3s; }
+@keyframes pulse-red { 0%,100%{opacity:1} 50%{opacity:0.5} }
+.timer-urgent { animation: pulse-red 0.5s infinite; }
+
+/* ─── SPRINT SUMMARY OVERLAY ─── */
+#sprint-summary-overlay {
+  position: fixed; inset: 0; z-index: 998;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(8,16,32,0.88); backdrop-filter: blur(10px);
+  opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+}
+#sprint-summary-overlay.show { opacity: 1; pointer-events: all; }
+.ss-inner {
+  background: var(--card); border-radius: var(--radius);
+  padding: 26px 22px; width: min(330px, 90vw);
+  box-shadow: 0 16px 56px rgba(0,0,0,0.35); text-align: center;
+}
+.ss-score-wrap { margin-bottom: 2px; }
+.ss-score  { font-size: 72px; font-weight: 900; color: var(--blue); line-height: 1; font-variant-numeric: tabular-nums; }
+.ss-score-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 4px; }
+.ss-first-try { font-size: 16px; font-weight: 800; color: var(--text); }
+.ss-badge { font-size: 14px; font-weight: 700; margin: 6px 0 12px; min-height: 20px; }
+.ss-divider { height: 1px; background: var(--border); margin: 10px 0; }
+.ss-section-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 8px; }
+.ss-row { display: flex; align-items: center; gap: 6px; padding: 5px 0; border-bottom: 1px solid var(--border); text-align: left; }
+.ss-row:last-child { border: none; }
+.ss-op   { font-size: 15px; width: 20px; text-align: center; }
+.ss-name { font-size: 13px; font-weight: 700; color: var(--text); flex: 1; }
+.ss-time { font-size: 14px; font-weight: 900; min-width: 38px; text-align: right; }
+.ss-detail { font-size: 11px; color: var(--muted); font-weight: 600; min-width: 60px; text-align: right; }
+.ss-ok-btn { margin-top: 16px; width: 100%; }
+
+/* ─── PRACTICE COMPLETE OVERLAY ─── */
+#practice-complete-overlay {
+  position: fixed; inset: 0; z-index: 999;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: rgba(12,21,38,0.92); backdrop-filter: blur(8px);
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+#practice-complete-overlay.show { opacity: 1; pointer-events: all; }
+.pc-inner {
+  text-align: center;
+  background: var(--card); border-radius: var(--radius);
+  padding: 22px 20px; width: min(340px, 92vw);
+  max-height: 82vh; overflow-y: auto;
+  box-shadow: 0 16px 56px rgba(0,0,0,0.35);
+}
+.pc-check  { font-size: 44px; margin-bottom: 8px; }
+.pc-label  { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 8px; }
+#pc-time   { font-size: 56px; font-weight: 900; color: var(--text); line-height: 1; font-variant-numeric: tabular-nums; }
+#pc-badge  { font-size: 16px; font-weight: 700; margin-top: 12px; }
+#pc-diff   { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+/* ─── SESSION RECAP (shared sprint + practice) ─── */
+.ss-inner { max-height: 85vh; overflow-y: auto; }
+/* Activity view toggle */
+.actv-tab { font-size:11px;font-weight:800;padding:4px 14px;border-radius:20px;border:1px solid transparent;cursor:pointer;transition:background .15s,color .15s; }
+.actv-tab.active { background:var(--accent);color:#fff; }
+.actv-tab:not(.active) { background:var(--border);color:var(--muted); }
+/* Stats period picker */
+.sp-tabs { display:flex;gap:5px;margin-bottom:0; }
+.sp-tab { flex:1;font-size:11px;font-weight:800;padding:6px 4px;border-radius:10px;border:none;cursor:pointer;transition:background .15s,color .15s; }
+.sp-tab.active { background:var(--accent);color:#fff; }
+.sp-tab:not(.active) { background:var(--border);color:var(--muted); }
+.sp-nav { display:flex;justify-content:space-between;align-items:center;margin-top:8px; }
+.sp-nav-btn { background:var(--border);border:none;font-size:13px;font-weight:800;padding:5px 16px;border-radius:10px;cursor:pointer;color:var(--text);transition:opacity .15s; }
+.sp-nav-btn:disabled { opacity:0.3;cursor:default; }
+.sp-period-lbl { font-size:12px;font-weight:900;color:var(--text);text-align:center;flex:1; }
+/* Race to Target */
+.rtt-row { margin-bottom:16px; }
+.rtt-row:last-child { margin-bottom:0; }
+.rtt-header { display:flex;justify-content:space-between;align-items:center;margin-bottom:5px; }
+.rtt-name { font-size:13px;font-weight:900;color:var(--text); }
+.rtt-badge { font-size:11px;font-weight:800;padding:2px 8px;border-radius:20px; }
+.rtt-track { position:relative;background:var(--border);border-radius:20px;height:13px;overflow:visible;margin-bottom:4px; }
+.rtt-fill { height:100%;border-radius:20px;transition:width .5s; }
+.rtt-pin { position:absolute;top:-5px;bottom:-5px;width:2.5px;border-radius:2px;background:var(--text);opacity:0.6; }
+.rtt-caption { display:flex;justify-content:space-between;font-size:9.5px;color:var(--muted);font-weight:600; }
+.rtt-caption .rtt-gap { font-weight:800; }
+/* Sprint accuracy trend */
+.sprint-trend-row { display:flex;gap:8px;align-items:center;font-size:9px;color:var(--muted);margin-bottom:6px; }
+.sprint-trend-dot { width:9px;height:9px;border-radius:50%;display:inline-block;flex-shrink:0; }
+.recap-section { text-align: left; margin-top: 2px; }
+.recap-section-label { font-size: 10px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 8px; }
+.recap-none { font-size: 13px; font-weight: 700; color: var(--green); text-align: center; padding: 8px 0; }
+.recap-item { padding: 9px 0; border-bottom: 1px solid var(--border); }
+.recap-item:last-child { border: none; padding-bottom: 0; }
+.recap-eq { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; flex-wrap: wrap; }
+.recap-q { font-size: 14px; font-weight: 800; color: var(--text); flex: 1; min-width: 100px; }
+.recap-wrong { font-size: 11px; font-weight: 700; color: var(--red); background: rgba(200,16,46,0.1); padding: 2px 6px; border-radius: 6px; white-space: nowrap; }
+.recap-right { font-size: 11px; font-weight: 800; color: var(--green); background: rgba(30,158,96,0.1); padding: 2px 6px; border-radius: 6px; white-space: nowrap; }
+.recap-tip  { font-size: 11px; font-weight: 600; color: var(--text2); line-height: 1.55; padding: 5px 8px; background: rgba(61,139,253,0.08); border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; }
+.recap-time { font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px; white-space: nowrap; }
+
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 2px; }
+
+/* ─── CM EXAM SCREEN ─── */
+#screen-cm.active { display: flex; flex-direction: column; overflow-y: auto; }
+.cm-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 16px 10px; background: var(--bg);
+  position: sticky; top: 0; z-index: 10;
+  border-bottom: 1px solid var(--border);
+}
+.cm-q-info { display: flex; flex-direction: column; flex: 1; }
+.cm-qnum   { font-size: 13px; font-weight: 800; color: var(--text); }
+.cm-qlabel { font-size: 10px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
+.cm-timer  { font-size: 24px; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--text); }
+.cm-timer.urgent { color: var(--red); animation: pulse 1s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.55} }
+.cm-badge  { font-size: 11px; font-weight: 900; padding: 3px 10px; border-radius: 20px; background: var(--accent); color: #fff; letter-spacing: 0.1em; }
+
+.cm-equation-wrap { padding: 20px 20px 10px; min-height: 90px; display: flex; align-items: center; justify-content: center; }
+.cm-equation {
+  font-size: clamp(15px, 4.2vw, 24px); font-weight: 900;
+  color: var(--text); line-height: 1.7; text-align: center;
+  font-variant-numeric: tabular-nums; word-break: break-word;
+}
+
+/* CM1 input */
+.cm-answer-display {
+  font-size: 52px; font-weight: 900; text-align: center;
+  color: var(--text); padding: 8px 0 12px; margin: 0 20px;
+  border-bottom: 2px solid var(--border); font-variant-numeric: tabular-nums;
+  min-height: 72px; display: flex; align-items: center; justify-content: center;
+}
+.cm-answer-display.empty { color: var(--muted); font-size: 32px; }
+.cm-numpad {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 8px; padding: 14px 16px 4px;
+}
+.cm-key {
+  padding: 17px 0; border-radius: 12px; border: none;
+  font-size: 22px; font-weight: 800; cursor: pointer;
+  background: var(--card); color: var(--text); font-family: inherit;
+  -webkit-tap-highlight-color: transparent; transition: transform 0.08s;
+}
+.cm-key:active { transform: scale(0.93); }
+.cm-key.functional { font-size: 17px; color: var(--accent); }
+
+/* CM2 interval list */
+.cm-interval-list { padding: 8px 16px; display: flex; flex-direction: column; gap: 7px; }
+.cm-interval-btn {
+  padding: 12px 16px; border-radius: 11px;
+  border: 2px solid var(--border); background: var(--card);
+  color: var(--text); font-size: 15px; font-weight: 800;
+  cursor: pointer; text-align: left; font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent; transition: border-color 0.1s, background 0.1s;
+}
+.cm-interval-btn.selected { border-color: var(--accent); background: rgba(61,139,253,0.1); color: var(--accent); }
+
+.cm-next-btn {
+  display: block; width: calc(100% - 32px); margin: 14px 16px 28px;
+  padding: 17px; border-radius: 12px; border: none;
+  background: var(--accent); color: #fff;
+  font-size: 17px; font-weight: 900; cursor: pointer; font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.cm-next-btn:active { opacity: 0.85; }
+
+/* ─── PILOTEST EXAM HOME CARD ─── */
+.exam-home-card {
+  background: var(--card); border-radius: var(--radius);
+  border: 2px solid var(--accent); padding: 16px 16px 18px;
+  margin-bottom: 4px;
+}
+.exam-home-label {
+  font-size: 10px; font-weight: 800; color: var(--accent);
+  text-transform: uppercase; letter-spacing: 0.14em; margin-bottom: 4px;
+}
+.exam-home-title { font-size: 17px; font-weight: 900; color: var(--text); margin-bottom: 4px; }
+.exam-home-desc { font-size: 12px; color: var(--muted); line-height: 1.5; margin-bottom: 14px; }
+.exam-btn-row { display: flex; gap: 10px; }
+.exam-mode-btn {
+  flex: 1; padding: 14px 8px; border-radius: 12px;
+  border: none; cursor: pointer; background: var(--bg2);
+  text-align: center; transition: transform 0.1s;
+  -webkit-tap-highlight-color: transparent;
+}
+.exam-mode-btn:active { transform: scale(0.96); }
+.exam-mode-btn.cm1 { border-left: 3px solid var(--accent); }
+.exam-mode-btn.cm2 { border-left: 3px solid var(--red); }
+.exam-btn-title { font-size: 24px; font-weight: 900; color: var(--text); }
+.exam-btn-sub { font-size: 10px; color: var(--muted); margin-top: 3px; font-weight: 700; }
+
+/* ─── EXAM QUIZ HEADER + PER-QUESTION TIMER ─── */
+.exam-header {
+  display: none; align-items: center; justify-content: space-between;
+  padding: 12px 16px 10px; gap: 10px;
+}
+.exam-qnum { font-size: 15px; font-weight: 800; color: var(--text); }
+.exam-type-badge {
+  font-size: 11px; font-weight: 900; padding: 3px 12px;
+  border-radius: 20px; background: var(--accent); color: #fff; letter-spacing: 0.1em;
+}
+.exam-q-timer { width: 100%; height: 5px; background: var(--border); display: none; }
+.exam-timer-fill { height: 100%; width: 100%; background: var(--accent); }
+.exam-timer-fill.urgent { background: var(--red); }
+
+/* ─── EXAM RESULTS SCREEN ─── */
+#screen-exam-results { overflow-y: auto; }
+.exam-results-inner { max-width: 420px; margin: 0 auto; padding: 24px 16px 48px; }
+.er-type-badge {
+  display: inline-block; font-size: 11px; font-weight: 900;
+  padding: 3px 12px; border-radius: 20px;
+  background: var(--accent); color: #fff; letter-spacing: 0.1em; margin-bottom: 16px;
+}
+.er-grade { font-size: 88px; font-weight: 900; line-height: 1; margin-bottom: 6px; }
+.er-grade-label { font-size: 16px; font-weight: 700; color: var(--text2); margin-bottom: 20px; }
+.er-score-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 20px; }
+.er-stat-card { background: var(--card); border-radius: 10px; padding: 12px 8px; text-align: center; }
+.er-stat-num { font-size: 22px; font-weight: 900; color: var(--text); font-variant-numeric: tabular-nums; }
+.er-stat-lbl { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; }
+.er-divider { height: 1px; background: var(--border); margin: 16px 0 12px; }
+.er-section-label { font-size: 10px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 10px; }
+.er-btn-row { display: flex; gap: 10px; margin-top: 22px; }
+.er-btn-row .btn-outline {
+  flex: 1; padding: 14px; border-radius: 12px;
+  border: 2px solid var(--accent); background: transparent;
+  color: var(--accent); font-weight: 800; font-size: 15px;
+  cursor: pointer; font-family: inherit;
+  transition: background 0.15s;
+}
+.er-btn-row .btn-outline:active { background: rgba(61,139,253,0.1); }
+.er-btn-row .btn-primary { flex: 1; }
+.er-op-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 8px; margin-bottom: 4px; }
+.er-op-card { background: var(--card); border-radius: 10px; padding: 10px 12px; }
+.er-op-name { font-size: 11px; font-weight: 700; color: var(--muted); }
+.er-op-vals { font-size: 13px; font-weight: 800; color: var(--text); margin-top: 2px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg width="26" height="26" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Commercial airliner — fuselage, nose pointing right -->
+        <path d="M5 13 L22 12 L26 15 L22 18 L5 17 Z" fill="white"/>
+        <!-- Air France red cheatline along fuselage top -->
+        <path d="M7 13 L21.5 12.1" stroke="#ED1C24" stroke-width="1.0" stroke-linecap="round"/>
+        <!-- Swept main wing (large, below fuselage) -->
+        <path d="M19 17.5 L10 25.5 L15 18.2 Z" fill="white" opacity="0.9"/>
+        <!-- Vertical tail fin -->
+        <path d="M6 13 L8.5 5.5 L11.5 13 Z" fill="white" opacity="0.92"/>
+        <!-- Red tail fin tip — Air France signature colour -->
+        <path d="M7.5 9.5 L8.5 5.5 L11 9.5 Z" fill="#ED1C24"/>
+        <!-- Horizontal stabiliser (small rear fin) -->
+        <path d="M6 17 L3 20.5 L6.5 17.8 Z" fill="white" opacity="0.82"/>
+        <!-- Engine nacelle pod under wing -->
+        <ellipse cx="14.5" cy="22.5" rx="2.8" ry="1.0" fill="white" opacity="0.78"/>
+        <!-- Math: ÷ symbol (upper right, above nose line) -->
+        <circle cx="24" cy="6.5"  r="1.05" fill="white" opacity="0.72"/>
+        <rect   x="21.5" y="8.4" width="5.0" height="1.05" rx="0.52" fill="white" opacity="0.72"/>
+        <circle cx="24" cy="10.8" r="1.05" fill="white" opacity="0.72"/>
+      </svg>
+    </div>
+    <div>
+      <div class="logo-text">MathPilot</div>
+      <div class="logo-sub">Psy0 / Psy1 Trainer</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <button class="dark-toggle" id="dark-toggle" title="Toggle dark mode">🌙</button>
+    <div class="stats-pill" onclick="showScreen('stats')">📊 Stats</div>
+  </div>
+</header>
+
+<!-- ════════ HOME ════════ -->
+<div class="screen active" id="screen-home">
+
+  <div class="hero">
+    <h1>Air France Cadet<br>Mental Math Trainer</h1>
+    <p>Build the speed and accuracy you need for Psy0 &amp; Psy1.</p>
+    <div class="streak-bar">
+      <span>🔥 Streak</span>
+      <span id="home-streak">0 days</span>
+    </div>
+  </div>
+
+  <div class="section-title">Choose Mode</div>
+
+  <div class="mode-grid">
+    <div class="mode-card" data-mode="practice" onclick="selectMode(this)">
+      <div class="mode-icon">🧘</div>
+      <div class="mode-name">Practice</div>
+      <div class="mode-desc">Relaxed — fixed questions, no time pressure.</div>
+    </div>
+    <div class="mode-card selected" data-mode="sprint" onclick="selectMode(this)">
+      <div class="mode-icon">⚡</div>
+      <div class="mode-name">Sprint</div>
+      <div class="mode-desc">3 minutes. Answer as many as you can. Scoreboard.</div>
+    </div>
+  </div>
+
+  <!-- Tables mode — full width -->
+  <div class="mode-card" data-mode="tables" onclick="selectMode(this)" style="display:flex;align-items:center;gap:14px;">
+    <div class="mode-icon" style="margin:0;font-size:28px">✖️</div>
+    <div>
+      <div class="mode-name">Times Tables</div>
+      <div class="mode-desc">Drill all multiplication tables up to 20 × 20. Pick a specific table or go mixed.</div>
+    </div>
+  </div>
+
+  <!-- Times Tables picker (shown only in tables mode) -->
+  <div class="table-picker-section" id="table-picker-section">
+    <!-- Practice vs Sprint sub-toggle -->
+    <div class="table-submode-row">
+      <button class="table-submode-btn active" data-tmode="practice" onclick="selectTableSubMode(this)">🧘 Practice (Mastery)</button>
+      <button class="table-submode-btn" data-tmode="sprint" onclick="selectTableSubMode(this)">⚡ Sprint (3 min)</button>
+    </div>
+    <div class="section-title">Pick Tables to Drill</div>
+    <div class="table-actions">
+      <button class="table-action-btn" id="btn-all-tables">✓ Select All</button>
+      <button class="table-action-btn" id="btn-hard-tables">⚡ Hard (11–20)</button>
+      <button class="table-action-btn" id="btn-clear-tables">✕ Clear</button>
+    </div>
+    <div class="table-grid" id="table-grid"></div>
+    <div class="table-count" id="table-count">All 20 tables selected</div>
+  </div>
+
+  <!-- Ops + difficulty (hidden in tables mode) -->
+  <div class="ops-section" id="ops-section">
+    <div class="section-title">Operations</div>
+    <div class="chip-row">
+      <div class="chip selected" data-op="add" onclick="toggleOp(this)">➕ Addition</div>
+      <div class="chip selected" data-op="sub" onclick="toggleOp(this)">➖ Subtraction</div>
+      <div class="chip selected" data-op="mul" onclick="toggleOp(this)">✖️ Multiplication</div>
+      <div class="chip" data-op="div" onclick="toggleOp(this)">➗ Division</div>
+    </div>
+  </div>
+
+  <div class="settings-card">
+    <div class="setting-row" id="row-qcount">
+      <div>
+        <div class="setting-label">Questions per session</div>
+        <div class="setting-sub" id="qcount-sub">Practice &amp; Tables mode</div>
+      </div>
+      <div class="toggle-group">
+        <button class="toggle-btn" onclick="setQCount(10,this)">10</button>
+        <button class="toggle-btn active" onclick="setQCount(20,this)">20</button>
+        <button class="toggle-btn" onclick="setQCount(30,this)">30</button>
+      </div>
+    </div>
+    <div class="setting-row" id="row-diff">
+      <div>
+        <div class="setting-label">Difficulty</div>
+        <div class="setting-sub">Range of numbers used</div>
+      </div>
+      <div class="toggle-group">
+        <button class="toggle-btn" onclick="setDiff('easy',this)">Easy</button>
+        <button class="toggle-btn active" onclick="setDiff('medium',this)">Med</button>
+        <button class="toggle-btn" onclick="setDiff('hard',this)">Hard</button>
+      </div>
+    </div>
+    <div class="setting-row" id="row-digits">
+      <div>
+        <div class="setting-label">Number size</div>
+        <div class="setting-sub">Switch to 3-digit when ready</div>
+      </div>
+      <div class="toggle-group">
+        <button class="toggle-btn active" onclick="setDigits('2digit',this)">2-digit</button>
+        <button class="toggle-btn" onclick="setDigits('3digit',this)">3-digit</button>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-primary" onclick="startQuiz()">🚀 Start</button>
+
+  <!-- Pilotest Exam Mode -->
+  <div class="exam-home-card" style="margin-top:24px">
+    <div class="exam-home-label">🎯 Pilotest Exam Mode</div>
+    <div class="exam-home-title">Calcul Mental — Real Test Conditions</div>
+    <div class="exam-home-desc">Replicate the exact AF Cadet timed test. Each question has its own countdown — just like the real thing. Use this when you feel ready to measure yourself.</div>
+    <div class="exam-btn-row">
+      <button class="exam-mode-btn cm1" onclick="startCM('cm1')">
+        <div class="exam-btn-title">CM1</div>
+        <div class="exam-btn-sub">Add + Sub<br>8 sec/question<br>40 questions</div>
+      </button>
+      <button class="exam-mode-btn cm2" onclick="startCM('cm2')">
+        <div class="exam-btn-title">CM2</div>
+        <div class="exam-btn-sub">All 4 ops<br>10 sec/question<br>40 questions</div>
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ════════ QUIZ ════════ -->
+<div class="screen" id="screen-quiz">
+
+  <!-- Practice / Tables header -->
+  <div class="quiz-header" id="practice-header">
+    <button class="back-btn" onclick="confirmQuit()">←</button>
+    <div class="quiz-progress-text" id="quiz-progress">1 / 20</div>
+    <div class="practice-timer" id="practice-timer">0.0s</div>
+    <div class="mode-badge" id="practice-mode-badge">PRACTICE</div>
+  </div>
+
+  <!-- Sprint header -->
+  <div class="sprint-header" id="sprint-header">
+    <button class="back-btn" onclick="confirmQuit()">←</button>
+    <div>
+      <div class="sprint-countdown" id="sprint-countdown">3:00</div>
+    </div>
+    <div class="sprint-score-wrap">
+      <div class="sprint-score-num" id="sprint-score">0</div>
+      <div class="sprint-score-label">correct</div>
+      <div class="sprint-best-chip" id="sprint-best-chip">Best: 0</div>
+    </div>
+  </div>
+
+  <!-- Exam header -->
+  <div class="exam-header" id="exam-header">
+    <button class="back-btn" onclick="confirmQuit()">←</button>
+    <div class="exam-qnum" id="exam-qnum">Q 1 / 40</div>
+    <div class="exam-type-badge" id="exam-type-badge">CM1</div>
+  </div>
+
+  <!-- Per-question countdown bar (exam only) -->
+  <div class="exam-q-timer" id="exam-q-timer">
+    <div class="exam-timer-fill" id="exam-timer-fill"></div>
+  </div>
+
+  <!-- Progress bar (practice + exam) -->
+  <div class="progress-track" id="progress-track">
+    <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+  </div>
+
+  <div class="question-card" id="question-card">
+    <div class="op-label" id="op-label">Addition</div>
+    <div class="question-text" id="question-text">47 + 36</div>
+    <div class="correct-reveal" id="correct-reveal">
+      <div class="correct-reveal-label">Correct answer</div>
+      <div class="correct-reveal-answer" id="correct-reveal-answer">—</div>
+    </div>
+  </div>
+
+  <div class="swipe-hint" id="swipe-hint">← swipe left to continue</div>
+
+  <div class="answer-area">
+    <div class="answer-display empty" id="answer-display">—</div>
+  </div>
+
+  <div class="numpad" id="numpad"></div>
+
+</div>
+
+<!-- ════════ RESULTS — PRACTICE ════════ -->
+<div class="screen" id="screen-results">
+
+  <div class="results-header">
+    <div class="results-emoji" id="results-emoji">🎯</div>
+    <div class="results-title" id="results-title">Session Complete!</div>
+    <div class="results-sub"  id="results-sub">Here's how you did.</div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-value" id="res-score">—</div><div class="stat-label">Correct</div></div>
+    <div class="stat-card"><div class="stat-value" id="res-accuracy">—</div><div class="stat-label">Accuracy</div></div>
+    <div class="stat-card"><div class="stat-value" id="res-avg-time">—</div><div class="stat-label">Avg Time</div></div>
+  </div>
+
+  <div class="breakdown-card">
+    <div class="breakdown-title">By Operation</div>
+    <div class="breakdown-row">
+      <div class="breakdown-op">➕</div>
+      <div class="breakdown-bar-wrap"><div class="breakdown-bar" id="bd-add-bar" style="width:0%"></div></div>
+      <div class="breakdown-pct" id="bd-add-pct">—</div>
+    </div>
+    <div class="breakdown-row">
+      <div class="breakdown-op">➖</div>
+      <div class="breakdown-bar-wrap"><div class="breakdown-bar" id="bd-sub-bar" style="width:0%"></div></div>
+      <div class="breakdown-pct" id="bd-sub-pct">—</div>
+    </div>
+    <div class="breakdown-row">
+      <div class="breakdown-op">✖️</div>
+      <div class="breakdown-bar-wrap"><div class="breakdown-bar" id="bd-mul-bar" style="width:0%"></div></div>
+      <div class="breakdown-pct" id="bd-mul-pct">—</div>
+    </div>
+    <div class="breakdown-row">
+      <div class="breakdown-op">➗</div>
+      <div class="breakdown-bar-wrap"><div class="breakdown-bar" id="bd-div-bar" style="width:0%"></div></div>
+      <div class="breakdown-pct" id="bd-div-pct">—</div>
+    </div>
+  </div>
+
+  <button class="btn-primary" onclick="startQuiz()">🔄 Again</button>
+  <button class="btn-secondary" onclick="showScreen('home')">← Menu</button>
+
+</div>
+
+<!-- ════════ RESULTS — SPRINT ════════ -->
+<div class="screen" id="screen-sprint-results">
+
+  <div class="sprint-result-hero">
+    <div class="sprint-result-score" id="sr-score">0</div>
+    <div class="sprint-result-label">correct in 3 minutes</div>
+    <div id="sr-new-best"></div>
+    <div class="sprint-result-title" id="sr-title">—</div>
+    <div class="sprint-result-sub"   id="sr-sub">—</div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-value" id="sr-attempted">—</div><div class="stat-label">Attempted</div></div>
+    <div class="stat-card"><div class="stat-value" id="sr-accuracy">—</div><div class="stat-label">Accuracy</div></div>
+    <div class="stat-card"><div class="stat-value" id="sr-per-min">—</div><div class="stat-label">/ min</div></div>
+  </div>
+
+  <!-- Scoreboard -->
+  <div class="scoreboard-card">
+    <div class="scoreboard-title">🏆 Sprint Scoreboard</div>
+    <div id="scoreboard-list"></div>
+  </div>
+
+  <div class="breakdown-card">
+    <div class="breakdown-title">This Session — By Operation</div>
+    <div class="breakdown-row">
+      <div class="breakdown-op">➕</div>
+      <div class="breakdown-bar-wrap"><div class="breakdown-bar" id="sr-add-bar" style="width:0%"></div></div>
+      <div class="breakdown-pct" id="sr-add-pct">—</div>
+    </div>
+    <div class="breakdown-row">
+      <div class="breakdown-op">➖</div>
+      <div class="breakdown-bar-wrap"><div class="breakdown-bar" id="sr-sub-bar" style="width:0%"></div></div>
+      <div class="breakdown-pct" id="sr-sub-pct">—</div>
+    </div>
+    <div class="breakdown-row">
+      <div class="breakdown-op">✖️</div>
+      <div class="breakdown-bar-wrap"><div class="breakdown-bar" id="sr-mul-bar" style="width:0%"></div></div>
+      <div class="breakdown-pct" id="sr-mul-pct">—</div>
+    </div>
+    <div class="breakdown-row">
+      <div class="breakdown-op">➗</div>
+      <div class="breakdown-bar-wrap"><div class="breakdown-bar" id="sr-div-bar" style="width:0%"></div></div>
+      <div class="breakdown-pct" id="sr-div-pct">—</div>
+    </div>
+  </div>
+
+  <button class="btn-primary" onclick="startQuiz()">🔄 Sprint Again</button>
+  <button class="btn-secondary" onclick="showScreen('home')">← Menu</button>
+
+</div>
+
+<!-- ════════ STATS ════════ -->
+<div class="screen" id="screen-stats">
+
+  <div class="hero">
+    <h1>📊 Analytics</h1>
+    <p>Your personal coach for Air France Cadet selection.</p>
+  </div>
+
+  <!-- Readiness grade -->
+  <div class="readiness-card" id="st-readiness-card">
+    <div class="readiness-grade" id="st-grade">?</div>
+    <div class="readiness-right">
+      <div class="readiness-label" id="st-readiness-label">No data yet</div>
+      <div class="readiness-sub" id="st-readiness-sub">Answer questions to unlock your assessment</div>
+      <div class="readiness-progress"><div class="readiness-bar" id="st-readiness-bar" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <!-- Training Plan -->
+  <div class="coach-card">
+    <div class="coach-header">
+      <span style="font-size:20px">✈️</span>
+      <span class="coach-title">Today's Training Plan</span>
+    </div>
+    <div id="st-training-plan">
+      <div class="coach-item"><span class="coach-num">—</span><span class="coach-text" style="opacity:0.65">Practice to generate your personalized plan.</span></div>
+    </div>
+  </div>
+
+  <!-- Key numbers -->
+  <div class="alltime-grid">
+    <div class="alltime-card"><div class="alltime-value" id="st-streak">—</div><div class="alltime-label">🔥 Streak</div></div>
+    <div class="alltime-card"><div class="alltime-value" id="st-avg-speed">—</div><div class="alltime-label">Avg Speed</div></div>
+    <div class="alltime-card"><div class="alltime-value" id="st-acc">—</div><div class="alltime-label">Accuracy</div></div>
+    <div class="alltime-card"><div class="alltime-value" id="st-total-q">—</div><div class="alltime-label">Questions</div></div>
+  </div>
+
+  <!-- Stats Period Filter -->
+  <div class="breakdown-card" id="sp-picker-card" style="padding:12px 14px">
+    <div style="font-size:10px;font-weight:700;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em">View period</div>
+    <div class="sp-tabs">
+      <button class="sp-tab active" id="sp-tab-all"   onclick="setStatsPeriod('all')">All time</button>
+      <button class="sp-tab"        id="sp-tab-week"  onclick="setStatsPeriod('week')">Weekly</button>
+      <button class="sp-tab"        id="sp-tab-month" onclick="setStatsPeriod('month')">Monthly</button>
+    </div>
+    <div class="sp-nav" id="sp-nav" style="display:none">
+      <button class="sp-nav-btn" id="sp-prev" onclick="navStatsPeriod(-1)">‹ Prev</button>
+      <span class="sp-period-lbl" id="sp-period-lbl">This week</span>
+      <button class="sp-nav-btn" id="sp-next" onclick="navStatsPeriod(1)">Next ›</button>
+    </div>
+    <div id="sp-overview"></div>
+  </div>
+
+  <!-- Air France Speed Targets (Pilotest map) -->
+  <div class="breakdown-card">
+    <div class="breakdown-title">🛫 Air France Speed Targets</div>
+    <div id="st-pilotest-map"><div class="st-empty">Answer questions to see your test readiness by section.</div></div>
+  </div>
+
+  <!-- Difficulty Advisor -->
+  <div class="breakdown-card">
+    <div class="breakdown-title">🎚 Difficulty Level Check</div>
+    <div id="st-difficulty-advice"><div class="st-empty">Need ≥15 questions to advise on difficulty progression.</div></div>
+  </div>
+
+  <!-- Speed + Accuracy per operation -->
+  <div class="breakdown-card">
+    <div class="breakdown-title">⚡ Speed &amp; Accuracy by Operation <span class="st-table-note">(slowest first)</span></div>
+    <div id="st-op-rows"><div class="st-empty">Answer ≥3 questions per operation.</div></div>
+    <div class="target-label" id="st-target-label"></div>
+  </div>
+
+  <!-- Times Table Heatmap -->
+  <div class="breakdown-card">
+    <div class="breakdown-title">✖️ Times Table Heatmap</div>
+    <div class="hm-legend" style="margin-bottom:8px">
+      <span class="hm-dot" style="background:rgba(30,158,96,0.75)"></span>&lt;4s
+      <span class="hm-dot" style="background:rgba(200,160,67,0.75);margin-left:8px"></span>4–7s
+      <span class="hm-dot" style="background:rgba(200,16,46,0.7);margin-left:8px"></span>&gt;7s
+      <span class="hm-dot" style="background:var(--border);margin-left:8px"></span>no data
+    </div>
+    <div class="table-heatmap" id="st-table-grid"></div>
+  </div>
+
+  <!-- Performance Over Time (per op trends) -->
+  <div class="breakdown-card">
+    <div class="breakdown-title">📊 Performance Over Time <span class="st-table-note">(speed &amp; accuracy per operation)</span></div>
+    <div id="st-op-trends"><div class="st-empty">Answer questions on 2+ different days to see your improvement curve.</div></div>
+  </div>
+
+  <!-- Times Table Deep Dive -->
+  <div class="breakdown-card">
+    <div class="breakdown-title">✖️ Times Table Report <span class="st-table-note">(per-table speed, accuracy &amp; trend)</span></div>
+    <div id="st-table-deep"><div class="st-empty">Answer ≥3 questions per table to unlock your table-by-table report.</div></div>
+  </div>
+
+  <!-- Addition & Subtraction Zones -->
+  <div class="breakdown-card">
+    <div class="breakdown-title">➕➖ Add &amp; Sub Difficulty Zones <span class="st-table-note">(where you're struggling)</span></div>
+    <div id="st-addsubzones"><div class="st-empty">Answer ≥3 questions per zone to unlock zone analysis.</div></div>
+  </div>
+
+  <!-- Sprint Progression -->
+  <div class="breakdown-card">
+    <div class="breakdown-title">📈 Sprint Progression <span class="st-table-note" id="st-sprint-chart-note">(all time)</span></div>
+    <div id="st-sprint-chart"><div class="st-empty">Complete ≥2 sprints to see your trend.</div></div>
+  </div>
+
+  <!-- Practice Records -->
+  <div class="breakdown-card">
+    <div class="breakdown-title">🏅 Practice Records</div>
+    <div id="st-practice-rows"><div class="st-empty">No practice sessions yet.</div></div>
+  </div>
+
+  <!-- Race to AF Target -->
+  <div class="breakdown-card">
+    <div class="breakdown-title">🏁 Race to AF Target <span class="st-table-note">(your time vs required)</span></div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:14px">Bar = your current avg · Pin = AF target. Bar must end <b>before</b> the pin to pass.</div>
+    <div id="st-race-target"><div class="st-empty">Answer ≥5 questions per operation to unlock.</div></div>
+  </div>
+
+  <!-- Sprint Score + Accuracy Trend -->
+  <div class="breakdown-card">
+    <div class="breakdown-title">📈 Sprint Score Trend <span class="st-table-note" id="st-sprint-trend-note">(all sessions)</span></div>
+    <div id="st-sprint-trend"><div class="st-empty">Complete ≥2 sprints to see your trend.</div></div>
+  </div>
+
+  <!-- CM Exam History -->
+  <div class="breakdown-card">
+    <div class="breakdown-title">🎯 CM Exam History <span class="st-table-note" id="st-cm-history-note">(all sessions)</span></div>
+    <div id="st-cm-history"><div class="st-empty">Complete a CM1 or CM2 exam to see history.</div></div>
+  </div>
+
+  <!-- Daily Activity -->
+  <div class="breakdown-card">
+    <div class="breakdown-title">📅 Daily Activity</div>
+    <div id="st-goal-progress" style="margin-bottom:12px"></div>
+    <div style="display:flex;gap:6px;margin-bottom:12px">
+      <button class="actv-tab active" id="actv-btn-14d" onclick="setActivityView('14d')">14 days</button>
+      <button class="actv-tab" id="actv-btn-month" onclick="setActivityView('month')">This month</button>
+    </div>
+    <div id="st-activity-chart"><div class="st-empty">Start training to see your activity.</div></div>
+    <div id="st-activity-summary" style="margin-top:8px"></div>
+  </div>
+
+  <!-- Sprint scoreboard -->
+  <div class="scoreboard-card">
+    <div class="scoreboard-title">⚡ Sprint Scoreboard</div>
+    <div id="stats-scoreboard-list"></div>
+  </div>
+
+  <button class="btn-secondary" onclick="showScreen('home')">← Back</button>
+
+</div>
+
+<!-- Feedback -->
+<div class="feedback-overlay">
+  <div class="feedback-bubble" id="feedback-bubble">
+    <div class="feedback-emoji" id="feedback-emoji">✅</div>
+    <div class="feedback-text"  id="feedback-text">Correct!</div>
+    <div class="feedback-sub"   id="feedback-sub"></div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════
+//  STATE
+// ══════════════════════════════════
+const SPRINT_DURATION = 180; // 3 minutes
+
+let state = {
+  mode: 'sprint',
+  ops: new Set(['add','sub','mul','div']),
+  digitMode: '2digit', // '2digit' | '3digit'
+  qCount: 20,
+  difficulty: 'medium',
+  focusTables: new Set([2,3,4,5,6,7,8,9,11,12,13,14,15,16,17,18,19,20]),
+  tableSubMode: 'practice', // 'practice' (mastery) | 'sprint'
+};
+
+let session = {
+  // shared
+  answers: [],
+  inputVal: '',
+  locked: false,
+  startTime: 0,
+  timerInterval: null,
+  // swipe-to-continue (practice wrong answers)
+  awaitingSwipe: false,
+  swipeCallback: null,
+  // per-question stopwatch (practice modes)
+  practiceTimerInterval: null,
+  // practice (pool-based)
+  practicePool: [],
+  practiceTotal: 0,
+  // sprint
+  sprintRemaining: SPRINT_DURATION,
+  sprintScore: 0,        // questions answered (eventually correct)
+  sprintAttempted: 0,    // first-try correct count
+  sprintRetries: 0,      // wrong guesses on current question
+  currentQ: null,
+  // exam
+  examType: 'cm1',
+  examQuestions: [],
+  examAnswers: [],
+  examIndex: 0,
+  examQInterval: null,
+  examQStart: 0,
+  practiceSessionStart: null,
+  masteryPool: [], masteryTotal: 0,
+};
+
+// ══════════════════════════════════
+//  PERSISTENCE
+// ══════════════════════════════════
+function loadStats() {
+  try { const r = localStorage.getItem('mathpilot_v2'); if (r) return JSON.parse(r); } catch(e) {}
+  return {
+    sprintScores: [],
+    byOp: { add:{c:0,t:0,totalTime:0}, sub:{c:0,t:0,totalTime:0}, mul:{c:0,t:0,totalTime:0}, div:{c:0,t:0,totalTime:0} },
+    tableStats: {},      // n → {c, t, totalTime}
+    practiceTimes: {},   // key → [sec, sec, ...]
+    bestPracticeTimes: {},
+    streak: 0, lastDate: null,
+  };
+}
+let allStats = loadStats();
+// Migrate old saves
+if (!allStats.bestPracticeTimes) allStats.bestPracticeTimes = {};
+if (!allStats.tableStats)        allStats.tableStats = {};
+if (!allStats.practiceTimes)     allStats.practiceTimes = {};
+if (!allStats.cmHistory)         allStats.cmHistory = [];
+if (!allStats.activityLog)       allStats.activityLog = {};
+if (!allStats.dailyOp)           allStats.dailyOp    = {}; // {YYYY-MM-DD:{add:{n,ok,t},...}}
+if (!allStats.dailyTable)        allStats.dailyTable = {}; // {YYYY-MM-DD:{'7':{n,ok,t},...}}
+if (!allStats.dailyZone)         allStats.dailyZone  = {}; // {YYYY-MM-DD:{'a22':{n,ok,t},...}}
+['add','sub','mul','div'].forEach(op => { if (!allStats.byOp[op]) allStats.byOp[op] = {c:0,t:0,totalTime:0}; if (!allStats.byOp[op].totalTime) allStats.byOp[op].totalTime = 0; });
+
+function saveStats() {
+  try { localStorage.setItem('mathpilot_v2', JSON.stringify(allStats)); } catch(e) {}
+}
+
+function resetStats() {
+  if (!confirm('Reset all stats? Cannot be undone.')) return;
+  allStats = { sprintScores:[], byOp:{add:{c:0,t:0,totalTime:0},sub:{c:0,t:0,totalTime:0},mul:{c:0,t:0,totalTime:0},div:{c:0,t:0,totalTime:0}}, tableStats:{}, practiceTimes:{}, bestPracticeTimes:{}, streak:0, lastDate:null };
+  saveStats(); renderStatsScreen();
+}
+
+function bestSprint() {
+  if (!allStats.sprintScores.length) return 0;
+  return Math.max(...allStats.sprintScores.map(s => s.score));
+}
+
+// ══════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  document.body.classList.toggle('quiz-active', id === 'quiz');
+  if (id === 'stats') renderStatsScreen();
+  if (id === 'home') renderHome();
+}
+
+function renderHome() {
+  document.getElementById('home-streak').textContent = allStats.streak + ' day' + (allStats.streak !== 1 ? 's' : '');
+  syncModeUI();
+}
+
+function syncModeUI() {
+  const isSprint = state.mode === 'sprint';
+  const isTables = state.mode === 'tables';
+
+  document.getElementById('row-qcount').style.display = isSprint ? 'none' : 'flex';
+  document.getElementById('row-diff').style.display   = isTables ? 'none' : 'flex';
+  document.getElementById('ops-section').className    = isTables ? 'ops-section hidden' : 'ops-section';
+  document.getElementById('table-picker-section').className = isTables ? 'table-picker-section visible' : 'table-picker-section';
+}
+
+// ══════════════════════════════════
+//  HOME CONTROLS
+// ══════════════════════════════════
+function selectMode(el) {
+  document.querySelectorAll('.mode-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  state.mode = el.dataset.mode;
+  syncModeUI();
+}
+
+function selectTableSubMode(el) {
+  document.querySelectorAll('.table-submode-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  state.tableSubMode = el.dataset.tmode;
+}
+function toggleOp(el) {
+  const op = el.dataset.op;
+  if (state.ops.has(op)) { if (state.ops.size === 1) return; state.ops.delete(op); el.classList.remove('selected'); }
+  else { state.ops.add(op); el.classList.add('selected'); }
+}
+function setQCount(n, btn) {
+  state.qCount = n;
+  btn.closest('.toggle-group').querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function setDiff(d, btn) {
+  state.difficulty = d;
+  btn.closest('.toggle-group').querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function setDigits(mode, btn) {
+  state.digitMode = mode;
+  btn.closest('.toggle-group').querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ══════════════════════════════════
+//  QUESTION GENERATION
+// ══════════════════════════════════
+function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+function makeQuestion(op) {
+  const diff  = state.difficulty;
+  const is3   = state.digitMode === '3digit';
+  let a, b, answer, text, label;
+
+  if (is3) {
+    // 3-digit mode: 3d op 1-2d (never 3d op 3d)
+    if (op === 'add') {
+      a = rand(100, 899); b = rand(10, 99); answer = a + b; text = `${a} + ${b}`; label = 'Addition';
+    } else if (op === 'sub') {
+      a = rand(110, 999); b = rand(10, 99);
+      if (b >= a) b = rand(10, Math.min(99, a - 1));
+      answer = a - b; text = `${a} − ${b}`; label = 'Subtraction';
+    } else if (op === 'mul') {
+      b = rand(2, 9); a = rand(100, 499);
+      answer = a * b; text = `${a} × ${b}`; label = 'Multiplication';
+    } else {
+      // div: 3-digit ÷ 1-digit = clean integer
+      b = rand(2, 9);
+      const minQ = Math.ceil(100 / b), maxQ = Math.floor(999 / b);
+      answer = rand(minQ, maxQ); a = answer * b;
+      text = `${a} ÷ ${b}`; label = 'Division';
+    }
+  } else {
+    // 2-digit mode
+    const ranges = {
+      easy:   { add:[10,50], sub:[10,50], mul:[2,9],  div:[2,9]  },
+      medium: { add:[15,99], sub:[15,99], mul:[11,19], div:[2,9]  },
+      hard:   { add:[20,99], sub:[20,99], mul:[12,25], div:[2,12] },
+    };
+    const r = ranges[diff];
+    if (op === 'add') {
+      a = rand(...r.add); b = rand(...r.add); answer = a + b; text = `${a} + ${b}`; label = 'Addition';
+    } else if (op === 'sub') {
+      a = rand(...r.sub); b = rand(...r.sub);
+      if (b > a) [a,b] = [b,a]; if (a === b) b = rand(1, Math.max(1,a-1));
+      answer = a - b; text = `${a} − ${b}`; label = 'Subtraction';
+    } else if (op === 'mul') {
+      a = rand(...r.mul); b = rand(...r.mul);
+      if (diff === 'hard' && Math.random() < 0.3) b = rand(2,9);
+      answer = a * b; text = `${a} × ${b}`; label = 'Multiplication';
+    } else {
+      // clean integer division
+      b = rand(...r.div);
+      answer = rand(2, 20); a = answer * b;
+      text = `${a} ÷ ${b}`; label = 'Division';
+    }
+  }
+  return { op, answer, text, label };
+}
+
+function genQuestion() {
+  const ops = [...state.ops];
+  const op  = ops[rand(0, ops.length - 1)];
+  return makeQuestion(op);
+}
+
+function buildPracticeQuestions() {
+  const ops = [...state.ops]; const qs = [];
+  for (let i = 0; i < state.qCount; i++) {
+    qs.push(makeQuestion(ops[i % ops.length]));
+  }
+  for (let i = qs.length - 1; i > 0; i--) { const j = rand(0,i); [qs[i],qs[j]] = [qs[j],qs[i]]; }
+  return qs;
+}
+
+// ══════════════════════════════════
+//  START
+// ══════════════════════════════════
+function startQuiz() {
+  clearInterval(session.timerInterval);
+  session.answers = []; session.inputVal = ''; session.locked = false;
+
+  if (state.mode === 'tables' && state.tableSubMode === 'sprint') startSprint();
+  else if (state.mode === 'tables' && state.tableSubMode === 'practice') startMastery();
+  else if (state.mode === 'sprint') startSprint();
+  else startPractice();
+}
+
+// ══════════════════════════════════
+//  MASTERY MODE (Tables Practice)
+// ══════════════════════════════════
+function buildMasteryPool() {
+  const tables = [...state.focusTables];
+  const label  = tables.length === 1 ? `${tables[0]}× Table` : `${tables.length} Tables`;
+  let pool = [];
+  tables.forEach(t => {
+    for (let b = 1; b <= 20; b++) {
+      const [x, y] = Math.random() < 0.5 ? [t, b] : [b, t];
+      pool.push({ op:'mul', answer: t*b, text:`${x} × ${y}`, label, table: t });
+    }
+  });
+  // Shuffle
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = rand(0, i); [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool;
+}
+
+function startMastery() {
+  session.masteryPool  = buildMasteryPool();
+  session.masteryTotal = session.masteryPool.length;
+  session.answers      = [];
+  session.inputVal     = '';
+  session.locked       = false;
+
+  document.getElementById('practice-header').style.display = 'flex';
+  document.getElementById('sprint-header').style.display   = 'none';
+  document.getElementById('progress-track').style.display  = 'block';
+  document.getElementById('practice-mode-badge').textContent = 'MASTERY';
+
+  showScreen('quiz');
+  startPracticeTimer();
+  loadMasteryQuestion();
+}
+
+function loadMasteryQuestion() {
+  const q = session.masteryPool[0];
+  const remaining = session.masteryPool.length;
+  const done = session.masteryTotal - remaining;
+  session.locked = false; session.inputVal = ''; session.startTime = Date.now();
+
+  document.getElementById('quiz-progress').textContent = `${done} / ${session.masteryTotal}`;
+  document.getElementById('progress-fill').style.width = (done / session.masteryTotal * 100) + '%';
+  document.getElementById('op-label').textContent      = q.label;
+  document.getElementById('question-text').textContent = q.text;
+  updateAnswerDisplay();
+}
+
+function submitMastery(userAns) {
+  const q = session.masteryPool[0];
+  const correct = userAns === q.answer;
+  const elapsed = (Date.now() - session.startTime) / 1000;
+
+  session.answers.push({ q, userAns, correct, elapsed });
+  session.locked = true;
+
+  allStats.byOp['mul'].t++;
+  if (correct) allStats.byOp['mul'].c++;
+  allStats.byOp['mul'].totalTime = (allStats.byOp['mul'].totalTime || 0) + elapsed;
+  // Per-table tracking
+  if (q.table) {
+    if (!allStats.tableStats[q.table]) allStats.tableStats[q.table] = {c:0,t:0,totalTime:0};
+    allStats.tableStats[q.table].t++;
+    if (correct) allStats.tableStats[q.table].c++;
+    allStats.tableStats[q.table].totalTime += elapsed;
+  }
+
+  const dispEl = document.getElementById('answer-display');
+  dispEl.className = 'answer-display ' + (correct ? 'correct' : 'wrong');
+  const card = document.getElementById('question-card');
+  card.classList.add(correct ? 'flash-green' : 'flash-red');
+  setTimeout(() => card.classList.remove('flash-green','flash-red'), 300);
+
+  if (correct) {
+    // Remove from pool
+    session.masteryPool.splice(0, 1);
+    if (session.masteryPool.length === 0) {
+      setTimeout(() => endMastery(), 400);
+    } else {
+      setTimeout(() => loadMasteryQuestion(), 280);
+    }
+  } else {
+    // Re-queue at a random position in the latter half of the pool
+    const removed = session.masteryPool.splice(0, 1)[0];
+    const insertAt = rand(
+      Math.max(1, Math.floor(session.masteryPool.length * 0.4)),
+      session.masteryPool.length
+    );
+    session.masteryPool.splice(insertAt, 0, removed);
+    showCorrectReveal(q.answer, () => { hideFeedback(); hideCorrectReveal(); loadMasteryQuestion(); });
+  }
+}
+
+function endMastery() {
+  const tables = [...state.focusTables].sort((a,b)=>a-b).join(',');
+  finishPracticeSession(`mastery-${tables}`);
+}
+
+// ══════════════════════════════════
+//  TABLES QUESTION BUILDER
+// ══════════════════════════════════
+function buildTablesQuestions() {
+  const qs = [];
+  const n  = state.qCount;
+  const tables = [...state.focusTables];
+  const label = tables.length === 20 ? 'Mixed Tables'
+    : tables.length === 1 ? `${tables[0]}× Table`
+    : `${tables.length} Tables`;
+
+  for (let i = 0; i < n; i++) {
+    const a = tables[rand(0, tables.length - 1)];
+    const b = rand(1, 20);
+    const [x, y] = Math.random() < 0.5 ? [a, b] : [b, a];
+    qs.push({ op: 'mul', answer: x * y, text: `${x} × ${y}`, label });
+  }
+  for (let i = qs.length - 1; i > 0; i--) {
+    const j = rand(0, i); [qs[i], qs[j]] = [qs[j], qs[i]];
+  }
+  return qs;
+}
+
+// ══════════════════════════════════
+//  PRACTICE MODE (pool-based mastery)
+// ══════════════════════════════════
+function startPractice() {
+  const qs = buildPracticeQuestions();
+  session.practicePool  = qs;
+  session.practiceTotal = qs.length;
+  session.answers = []; session.inputVal = ''; session.locked = false;
+
+  document.getElementById('practice-header').style.display = 'flex';
+  document.getElementById('sprint-header').style.display   = 'none';
+  document.getElementById('progress-track').style.display  = 'block';
+  document.getElementById('practice-mode-badge').textContent = 'PRACTICE';
+
+  showScreen('quiz');
+  startPracticeTimer();
+  loadPracticeQuestion();
+}
+
+function loadPracticeQuestion() {
+  const q    = session.practicePool[0];
+  const done = session.practiceTotal - session.practicePool.length;
+  session.locked = false; session.inputVal = ''; session.startTime = Date.now();
+
+  document.getElementById('quiz-progress').textContent = `${done + 1} / ${session.practiceTotal}`;
+  document.getElementById('progress-fill').style.width = (done / session.practiceTotal * 100) + '%';
+  document.getElementById('op-label').textContent = q.label;
+  document.getElementById('question-text').textContent = q.text;
+  hideCorrectReveal();
+  updateAnswerDisplay();
+}
+
+// ══════════════════════════════════
+//  SPRINT MODE
+// ══════════════════════════════════
+function startSprint() {
+  session.sprintRemaining = SPRINT_DURATION;
+  session.sprintScore     = 0;
+  session.sprintAttempted = 0;
+
+  // Show sprint header, hide practice header
+  document.getElementById('practice-header').style.display = 'none';
+  document.getElementById('sprint-header').style.display   = 'flex';
+  document.getElementById('progress-track').style.display  = 'none';
+
+  // Show best
+  const best = bestSprint();
+  document.getElementById('sprint-best-chip').textContent = `Best: ${best}`;
+
+  showScreen('quiz');
+  loadSprintQuestion();
+  startSprintTimer();
+}
+
+function loadSprintQuestion() {
+  if (state.mode === 'tables') {
+    const tables = [...state.focusTables];
+    const t = tables[rand(0, tables.length - 1)];
+    const b = rand(1, 20);
+    const [x, y] = Math.random() < 0.5 ? [t, b] : [b, t];
+    session.currentQ = { op: 'mul', answer: t * b, text: `${x} × ${y}`, label: 'Tables Sprint' };
+  } else {
+    session.currentQ = genQuestion();
+  }
+  session.locked      = false;
+  session.inputVal    = '';
+  session.startTime   = Date.now();
+  session.sprintRetries = 0;
+
+  document.getElementById('op-label').textContent      = session.currentQ.label;
+  document.getElementById('question-text').textContent  = session.currentQ.text;
+  document.getElementById('answer-display').className   = 'answer-display';
+  updateAnswerDisplay();
+}
+
+function startSprintTimer() {
+  clearInterval(session.timerInterval);
+  updateSprintDisplay();
+  session.timerInterval = setInterval(() => {
+    session.sprintRemaining--;
+    updateSprintDisplay();
+    if (session.sprintRemaining <= 0) {
+      clearInterval(session.timerInterval);
+      endSprint();
+    }
+  }, 1000);
+}
+
+function updateSprintDisplay() {
+  const m = Math.floor(session.sprintRemaining / 60);
+  const s = session.sprintRemaining % 60;
+  const el = document.getElementById('sprint-countdown');
+  el.textContent = `${m}:${s.toString().padStart(2,'0')}`;
+  el.className = 'sprint-countdown' + (session.sprintRemaining <= 30 ? ' urgent timer-urgent' : '');
+  document.getElementById('sprint-score').textContent = session.sprintScore;
+}
+
+// ══════════════════════════════════
+//  INPUT
+// ══════════════════════════════════
+function pressNum(d) {
+  if (session.locked) return;
+  if (session.inputVal.length >= 5) return;
+  session.inputVal += d;
+  updateAnswerDisplay();
+}
+function clearAnswer() {
+  if (session.locked) return;
+  session.inputVal = session.inputVal.slice(0,-1);
+  updateAnswerDisplay();
+}
+function updateAnswerDisplay() {
+  const el = document.getElementById('answer-display');
+  if (!session.inputVal) { el.textContent = '—'; el.className = 'answer-display empty'; }
+  else { el.textContent = session.inputVal; el.className = 'answer-display'; }
+}
+
+function submitAnswer() {
+  if (session.locked || !session.inputVal) return;
+  const userAns = parseInt(session.inputVal, 10);
+
+  // Route mastery separately
+  if (state.mode === 'tables' && state.tableSubMode === 'practice') {
+    return submitMastery(userAns);
+  }
+
+  const isSprint = state.mode === 'sprint' || (state.mode === 'tables' && state.tableSubMode === 'sprint');
+  const q = isSprint ? session.currentQ : session.practicePool[0];
+  const correct = userAns === q.answer;
+  const elapsed = (Date.now() - session.startTime) / 1000;
+
+  session.locked = true;
+
+  // Visual card flash
+  const dispEl = document.getElementById('answer-display');
+  const card   = document.getElementById('question-card');
+  dispEl.className = 'answer-display ' + (correct ? 'correct' : 'wrong');
+  card.classList.add(correct ? 'flash-green' : 'flash-red');
+  setTimeout(() => card.classList.remove('flash-green','flash-red'), 300);
+
+  if (isSprint) {
+    // Stats tracked only on FIRST attempt per question
+    if (session.sprintRetries === 0) {
+      allStats.byOp[q.op].t++;
+      if (correct) allStats.byOp[q.op].c++;
+      allStats.byOp[q.op].totalTime = (allStats.byOp[q.op].totalTime || 0) + elapsed;
+      session.answers.push({ q, userAns, correct, elapsed, retries: 0 });
+    } else if (correct) {
+      // Update the stored answer's retry count
+      const last = session.answers[session.answers.length - 1];
+      if (last && last.q === q) last.retries = session.sprintRetries;
+    }
+
+    if (correct) {
+      session.sprintScore++;
+      if (session.sprintRetries === 0) session.sprintAttempted++; // first-try correct
+      session.sprintRetries = 0;
+      updateSprintDisplay();
+      setTimeout(() => { hideFeedback(); loadSprintQuestion(); }, 280);
+    } else {
+      // Wrong: show brief "try again" — do NOT reveal the answer, do NOT move on
+      session.sprintRetries++;
+      const bubble = document.getElementById('feedback-bubble');
+      document.getElementById('feedback-emoji').textContent = '✗';
+      document.getElementById('feedback-text').textContent  = 'Wrong — try again!';
+      document.getElementById('feedback-sub').textContent   = '';
+      bubble.className = 'feedback-bubble show wrong-fb';
+      setTimeout(() => {
+        if (session.sprintRemaining > 0) { // guard: don't unlock if sprint ended
+          bubble.className    = 'feedback-bubble wrong-fb';
+          dispEl.className    = 'answer-display';
+          session.inputVal    = '';
+          session.locked      = false;
+          updateAnswerDisplay();
+        }
+      }, 650);
+    }
+  } else {
+    // Practice: track every submission
+    allStats.byOp[q.op].t++;
+    if (correct) allStats.byOp[q.op].c++;
+    allStats.byOp[q.op].totalTime = (allStats.byOp[q.op].totalTime || 0) + elapsed;
+    session.answers.push({ q, userAns, correct, elapsed });
+    // Practice pool-based: correct removes, wrong re-queues
+    if (correct) {
+      session.practicePool.splice(0, 1);
+      showFeedback(true, q.answer, false, userAns);
+      if (session.practicePool.length === 0) {
+        const key = `practice-${state.qCount}-${state.difficulty}`;
+        setTimeout(() => { hideFeedback(); finishPracticeSession(key); }, 800);
+      } else {
+        setTimeout(() => { hideFeedback(); loadPracticeQuestion(); }, 700);
+      }
+    } else {
+      showCorrectReveal(q.answer, () => {
+        // Re-queue current question to a later position
+        const removed = session.practicePool.splice(0, 1)[0];
+        const insertAt = rand(
+          Math.max(1, Math.floor(session.practicePool.length * 0.4)),
+          session.practicePool.length
+        );
+        session.practicePool.splice(insertAt, 0, removed);
+        hideFeedback(); hideCorrectReveal();
+        loadPracticeQuestion();
+      });
+    }
+  }
+}
+
+function confirmQuit() {
+  hideCorrectReveal();
+  stopPracticeTimer();
+  clearInterval(session.timerInterval);
+  clearInterval(session.examQInterval);
+  clearInterval(cmState.timerInterval);
+  showScreen('home');
+}
+
+// ══════════════════════════════════
+//  FEEDBACK
+// ══════════════════════════════════
+function showFeedback(correct, correctAns, timeout, userAns) {
+  const bubble = document.getElementById('feedback-bubble');
+  const emoji  = document.getElementById('feedback-emoji');
+  const text   = document.getElementById('feedback-text');
+  const sub    = document.getElementById('feedback-sub');
+  if (correct) {
+    emoji.textContent = ['✅','🎯','⭐'][Math.floor(Math.random()*3)];
+    text.textContent  = ['Correct!','Parfait!','Nice!'][Math.floor(Math.random()*3)];
+    sub.textContent   = ''; bubble.className = 'feedback-bubble correct-fb show';
+  } else {
+    emoji.textContent = '❌'; text.textContent = `Was ${correctAns}`;
+    sub.textContent = userAns != null ? `You said ${userAns}` : '';
+    bubble.className = 'feedback-bubble wrong-fb show';
+  }
+}
+function hideFeedback() { document.getElementById('feedback-bubble').classList.remove('show'); }
+
+function startPracticeTimer() {
+  clearInterval(session.practiceTimerInterval);
+  session.practiceSessionStart = Date.now();
+  const el = document.getElementById('practice-timer');
+  el.textContent = '0:00';
+  session.practiceTimerInterval = setInterval(() => {
+    const t = Math.floor((Date.now() - session.practiceSessionStart) / 1000);
+    const m = Math.floor(t / 60);
+    const s = t % 60;
+    el.textContent = `${m}:${s.toString().padStart(2,'0')}`;
+  }, 500);
+}
+function stopPracticeTimer() {
+  clearInterval(session.practiceTimerInterval);
+  session.practiceTimerInterval = null;
+}
+function fmtTime(sec) {
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return `${m}:${s.toString().padStart(2,'0')}`;
+}
+// ══════════════════════════════════
+//  MENTAL MATH TIPS ENGINE
+// ══════════════════════════════════
+function getTip(q, userAns) {
+  try {
+    const {op, answer, text} = q;
+    // Extract operand numbers from text (works for "47 + 38", "83 − 47", "14 × 7", "96 ÷ 8")
+    const nums = text.split(/\s+/).filter(t => /^\d+$/.test(t)).map(Number);
+    const a = nums[0] || 1, b = nums[1] || 1;
+
+    if (op === 'mul') {
+      const big = Math.max(a, b), small = Math.min(a, b);
+      if (small === 2) return `Double: ${big}+${big} = ${answer}`;
+      if (small === 3) return `×3: double then add once more → ${big}×2=${big*2}, +${big}=${answer}`;
+      if (small === 4) return `×4 = double twice: ${big}→${big*2}→${answer}`;
+      if (small === 5) {
+        if (big % 2 === 0) return `×5: halve then ×10 → ${big}÷2=${big/2}, ×10=${answer}`;
+        return `×5: ×10 then halve → ${big}×10=${big*10}, ÷2=${answer}`;
+      }
+      if (small === 6) return `×6 = ×5+×1: ${big}×5=${big*5}, +${big}=${answer}`;
+      if (small === 7) return `×7 = ×5+×2: ${big}×5=${big*5}, +${big*2}=${answer}`;
+      if (small === 8) return `×8 = double 3×: ${big}→${big*2}→${big*4}→${answer}`;
+      if (small === 9) return `×9: ${big}×10−${big} = ${big*10}−${big} = ${answer}`;
+      if (small === 11) return `×11: ${big}×10+${big} = ${big*10}+${big} = ${answer}`;
+      if (small === 12) return `×12 = ×10+×2: ${big}×10=${big*10}, +${big*2}=${answer}`;
+      if (small === 15) return `×15 = ×10+×5: ${big}×10=${big*10}, +${big*5}=${answer}`;
+      if (small === 20) return `×20: ${big}×2=${big*2}, ×10=${answer}`;
+      // General distribution
+      const bT = Math.floor(big/10)*10, bU = big%10;
+      if (bT > 0 && bU > 0) return `Distribute: ${big}×${small} = ${bT}×${small}+${bU}×${small} = ${bT*small}+${bU*small} = ${answer}`;
+      const sT = Math.floor(small/10)*10, sU = small%10;
+      if (sT > 0 && sU > 0) return `Distribute: ${a}×${b} = ${a}×${sT}+${a}×${sU} = ${a*sT}+${a*sU} = ${answer}`;
+      return `${a}×${b} = ${answer}. Drill this one until it's instant.`;
+    }
+
+    if (op === 'add') {
+      const aR = a % 10, bR = b % 10;
+      if (bR >= 7) {
+        const round = b + (10-bR);
+        return `Round ${b}→${round}: ${a}+${round}−${10-bR} = ${a+round}−${10-bR} = ${answer}`;
+      }
+      if (aR >= 7) {
+        const round = a + (10-aR);
+        return `Round ${a}→${round}: ${round}+${b}−${10-aR} = ${round+b}−${10-aR} = ${answer}`;
+      }
+      const aT = Math.floor(a/10)*10, bT = Math.floor(b/10)*10;
+      return `Tens first: ${aT}+${bT}=${aT+bT}, then +${aR}+${bR}=${aR+bR} → total ${answer}`;
+    }
+
+    if (op === 'sub') {
+      const bRound = Math.ceil(b/10)*10;
+      if (bRound > b && bRound < a) {
+        const s1 = bRound-b, s2 = a-bRound;
+        return `Count up: ${b}→${bRound} (+${s1}), ${bRound}→${a} (+${s2}). Total: ${s1}+${s2}=${answer}`;
+      }
+      const bT = Math.floor(b/10)*10, bU = b%10;
+      if (bT > 0 && bU > 0) return `Split subtrahend: ${a}−${bT}=${a-bT}, then −${bU}=${answer}`;
+      return `${a}−${b}=${answer}. Check: ${answer}+${b} should equal ${a}`;
+    }
+
+    if (op === 'div') {
+      const bigPart = Math.floor(answer/10)*10;
+      if (bigPart > 0 && bigPart < answer) {
+        return `Partial quotients: ${b}×${bigPart}=${b*bigPart}, ${a}−${b*bigPart}=${a-b*bigPart}, ÷${b}=${answer-bigPart}. Total: ${answer}`;
+      }
+      return `Think ×: "${b}×? = ${a}" → ${b}×${answer}=${a}. Verify: ${b}×${Math.floor(answer/2)}=${b*Math.floor(answer/2)}`;
+    }
+    if (op === 'chain') {
+      // Suggest grouping positives / negatives
+      const nums = text.split(/\s+/).filter(t => /^\d+$/.test(t)).map(Number);
+      return `Group all positives, then subtract all negatives. Or run left→right keeping one running total — don't let intermediate results distract you.`;
+    }
+    return `Answer: ${answer}`;
+  } catch(e) { return `Answer: ${q.answer}`; }
+}
+
+function buildRecapHTML(answers) {
+  const AF_TARGETS = { add: 4, sub: 5, mul: 6, div: 7 };
+
+  // One entry per unique question — track if ever wrong and slowest elapsed
+  const byText = new Map();
+  answers.forEach(a => {
+    const key = a.q.text;
+    if (!byText.has(key)) {
+      byText.set(key, { q: a.q, everWrong: !a.correct, timeout: !!a.timeout,
+                        worstAns: a.userAns, maxElapsed: a.elapsed });
+    } else {
+      const e = byText.get(key);
+      if (!a.correct) { e.everWrong = true; e.worstAns = a.userAns; if (a.timeout) e.timeout = true; }
+      if (a.elapsed > e.maxElapsed) e.maxElapsed = a.elapsed;
+    }
+  });
+
+  const all = [...byText.values()];
+  all.sort((x, y) => {                          // wrong first, then slowest
+    if (x.everWrong !== y.everWrong) return x.everWrong ? -1 : 1;
+    return y.maxElapsed - x.maxElapsed;
+  });
+
+  const items = all.slice(0, 6);
+  if (!items.length) return '<div class="recap-none">No session data</div>';
+
+  return items.map(item => {
+    const { q, everWrong, timeout, worstAns, maxElapsed } = item;
+    const target = q.targetSec || AF_TARGETS[q.op] || 6;
+    const tip    = getTip(q, worstAns);
+    const slow   = maxElapsed > target;
+
+    // ── Time badge (shown on every entry) ──
+    const tCol  = slow ? '#f59e0b' : 'var(--green)';
+    const tIcon = slow ? '⚠️' : '✓';
+    const timeBadge = `<span class="recap-time" style="color:${tCol};background:${tCol}18">`
+      + `${maxElapsed.toFixed(1)}s ${tIcon} &nbsp;target &lt;${target}s</span>`;
+
+    if (everWrong) {
+      const userStr = timeout ? 'Timeout' : (worstAns != null ? worstAns : '—');
+      return `<div class="recap-item">
+        <div class="recap-eq">
+          <span class="recap-q">${q.text} = ?</span>
+          <span class="recap-wrong">✗ ${userStr}</span>
+          <span class="recap-right">✓ ${q.answer}</span>
+        </div>
+        <div class="recap-eq" style="margin-bottom:5px">${timeBadge}</div>
+        <div class="recap-tip">💡 ${tip}</div>
+      </div>`;
+    } else {
+      return `<div class="recap-item">
+        <div class="recap-eq">
+          <span class="recap-q">${q.text} = ${q.answer}</span>
+          ${timeBadge}
+        </div>
+        <div class="recap-tip" style="${slow ? '' : 'opacity:0.72'}">⚡ ${tip}</div>
+      </div>`;
+    }
+  }).join('');
+}
+
+function finishPracticeSession(recordKey) {
+  stopPracticeTimer();
+  const totalSec = Math.round((Date.now() - session.practiceSessionStart) / 1000);
+  const prev = allStats.bestPracticeTimes[recordKey];
+  const isRecord = prev === undefined || totalSec < prev;
+  if (isRecord) allStats.bestPracticeTimes[recordKey] = totalSec;
+  // Track history for avg calculations
+  if (!allStats.practiceTimes[recordKey]) allStats.practiceTimes[recordKey] = [];
+  allStats.practiceTimes[recordKey].push(totalSec);
+  // No cap — keep full history
+  recordSessionAnswers(session.answers);
+  recordActivity(); updateStreak(); saveStats();
+  // Show completion overlay then go home
+  const overlay = document.getElementById('practice-complete-overlay');
+  document.getElementById('pc-time').textContent = fmtTime(totalSec);
+  if (isRecord) {
+    document.getElementById('pc-badge').textContent = prev === undefined ? '🎉 First record!' : '🏆 New record!';
+    document.getElementById('pc-badge').style.color = 'var(--accent)';
+    document.getElementById('pc-diff').textContent  = '';
+  } else {
+    const diff = totalSec - prev;
+    document.getElementById('pc-badge').textContent = `Best: ${fmtTime(prev)}`;
+    document.getElementById('pc-badge').style.color = 'var(--muted)';
+    document.getElementById('pc-diff').textContent  = `+${diff}s over your record`;
+  }
+  // Always show speed review
+  document.getElementById('pc-recap-divider').style.display = '';
+  document.getElementById('pc-recap-label').style.display = '';
+  document.getElementById('pc-recap').innerHTML = buildRecapHTML(session.answers);
+  overlay.classList.add('show');
+}
+
+function closeSessionRecap() {
+  document.getElementById('practice-complete-overlay').classList.remove('show');
+  showScreen('home');
+}
+
+function showCorrectReveal(answer, onSwipe) {
+  document.getElementById('correct-reveal-answer').textContent = answer;
+  document.getElementById('correct-reveal').classList.add('show');
+  document.getElementById('swipe-hint').classList.add('show');
+  session.awaitingSwipe = true;
+  session.swipeCallback = onSwipe;
+}
+function hideCorrectReveal() {
+  document.getElementById('correct-reveal').classList.remove('show');
+  document.getElementById('swipe-hint').classList.remove('show');
+  session.awaitingSwipe = false;
+  session.swipeCallback = null;
+}
+
+// ══════════════════════════════════
+//  PILOTEST EXAM MODE
+// ══════════════════════════════════
+// ══════════════════════════════════
+//  PILOTEST CM EXAM (real format)
+//  CM1: chain add/sub → type result, 10 q / 3:30
+//  CM2: chain add/sub → pick smallest interval, 10 q / 6:00
+// ══════════════════════════════════
+const CM_CFG = {
+  cm1: { qCount:10, totalSec:210, label:'CM1', type:'input'    },
+  cm2: { qCount:10, totalSec:360, label:'CM2', type:'interval' },
+};
+
+let activityView = '14d'; // '14d' | 'month'
+let activityCalOffset = 0; // 0 = current month, -1 = last month, etc.
+
+// ── Stats global period filter ──
+let statsTimePeriod = 'all'; // 'all' | 'week' | 'month'
+let statsTimeOffset = 0;     // 0=current period, -1=previous, etc.
+let statsViewData   = null;  // null = All time; computed object when filtered
+
+let cmState = {
+  type: 'cm1',
+  questions: [],
+  index: 0,
+  answers: [],
+  remaining: 0,
+  timerInterval: null,
+  inputVal: '',
+  selectedIntervalIdx: null,
+  qStart: 0,
+};
+
+// ── Question generation ──
+function genChainQ() {
+  let terms, answer;
+  do {
+    const n = rand(5, 8);
+    terms = Array.from({length: n}, () => {
+      const mag  = Math.random() < 0.28 ? rand(30, 99) : rand(1, 29);
+      const sign = Math.random() < 0.5 ? 1 : -1;
+      return mag * sign;
+    });
+    answer = terms.reduce((s, t) => s + t, 0);
+  } while (Math.abs(answer) < 5); // avoid degenerate near-zero results
+
+  let text = terms[0] < 0 ? `- ${Math.abs(terms[0])}` : `${terms[0]}`;
+  for (let i = 1; i < terms.length; i++)
+    text += terms[i] >= 0 ? ` + ${terms[i]}` : ` - ${Math.abs(terms[i])}`;
+
+  return { text, answer, op: 'chain', label: 'Calcul Mental' };
+}
+
+function genCM2Intervals(answer) {
+  // Correct interval: smallest one containing answer
+  const baseW = rand(55, 85);
+  const margin = rand(10, baseW - 10);
+  const cLo = answer - margin, cHi = cLo + baseW;
+  const correct = [cLo, cHi];
+  const intervals = [correct];
+
+  // 2–3 traps that contain answer but are wider (right interval, wrong choice)
+  const trapN = rand(2, 3);
+  let safety = 0;
+  while (intervals.length < 1 + trapN && safety++ < 30) {
+    const w = baseW + rand(4, 28);
+    const m = rand(10, w - 10);
+    const lo = answer - m, hi = lo + w;
+    if (!intervals.some(x => x[0] === lo)) intervals.push([lo, hi]);
+  }
+
+  // Fill remaining with intervals that do NOT contain answer
+  safety = 0;
+  while (intervals.length < 8 && safety++ < 80) {
+    const w = baseW + rand(-12, 22);
+    const offset = rand(Math.floor(w * 0.4) + 8, Math.floor(w * 1.4) + 40);
+    const [lo, hi] = Math.random() < 0.5
+      ? [answer + offset, answer + offset + w]
+      : [answer - offset - w, answer - offset];
+    if (!intervals.some(x => x[0] === lo)) intervals.push([lo, hi]);
+  }
+
+  // Shuffle
+  for (let i = intervals.length - 1; i > 0; i--) {
+    const j = rand(0, i); [intervals[i], intervals[j]] = [intervals[j], intervals[i]];
+  }
+
+  const correctIdx = intervals.findIndex(x => x[0] === correct[0] && x[1] === correct[1]);
+  return { intervals, correctIdx };
+}
+
+function fmtInterval([lo, hi]) {
+  return `[${lo}, ${hi}]`;
+}
+
+// ── Start / Load ──
+function startCM(type) {
+  const cfg = CM_CFG[type];
+  cmState.type        = type;
+  const targetPerQ    = type === 'cm1' ? 18 : 30; // 3:30/10q vs 6:00/10q with buffer
+  cmState.questions   = Array.from({length: cfg.qCount}, () => ({ ...genChainQ(), targetSec: targetPerQ }));
+  cmState.index       = 0;
+  cmState.answers     = [];
+  cmState.remaining   = cfg.totalSec;
+  cmState.inputVal    = '';
+  cmState.selectedIntervalIdx = null;
+
+  document.getElementById('cm-badge').textContent = cfg.label;
+  document.getElementById('cm-badge').style.background = type === 'cm2' ? 'var(--red)' : 'var(--accent)';
+  document.getElementById('cm-qlabel').textContent = type === 'cm2' ? 'Sélectionner l\'intervalle' : 'Calculer le résultat';
+
+  showScreen('cm');
+  loadCMQuestion();
+  startCMTimer();
+}
+
+function loadCMQuestion() {
+  const cfg = CM_CFG[cmState.type];
+  const q   = cmState.questions[cmState.index];
+  cmState.qStart = Date.now();
+  cmState.inputVal = '';
+  cmState.selectedIntervalIdx = null;
+
+  document.getElementById('cm-qnum').textContent         = `Q ${cmState.index + 1} / ${cfg.qCount}`;
+  document.getElementById('cm-progress-fill').style.width = (cmState.index / cfg.qCount * 100) + '%';
+  document.getElementById('cm-equation').textContent     = q.text;
+
+  if (cmState.type === 'cm1') {
+    document.getElementById('cm1-input-section').style.display = '';
+    document.getElementById('cm2-interval-section').style.display = 'none';
+    updateCMDisplay();
+  } else {
+    document.getElementById('cm1-input-section').style.display = 'none';
+    document.getElementById('cm2-interval-section').style.display = '';
+    // Generate and render intervals
+    const { intervals, correctIdx } = genCM2Intervals(q.answer);
+    q._intervals  = intervals;
+    q._correctIdx = correctIdx;
+    document.getElementById('cm-interval-list').innerHTML = intervals.map((iv, i) =>
+      `<button class="cm-interval-btn" id="cm-iv-${i}" onclick="cmSelectInterval(${i})">${i+1})  ${fmtInterval(iv)}</button>`
+    ).join('');
+  }
+}
+
+// ── Timer ──
+function startCMTimer() {
+  clearInterval(cmState.timerInterval);
+  updateCMTimer();
+  cmState.timerInterval = setInterval(() => {
+    cmState.remaining--;
+    updateCMTimer();
+    if (cmState.remaining <= 0) {
+      clearInterval(cmState.timerInterval);
+      endCM();
+    }
+  }, 1000);
+}
+
+function updateCMTimer() {
+  const m = Math.floor(cmState.remaining / 60);
+  const s = cmState.remaining % 60;
+  const el = document.getElementById('cm-timer');
+  el.textContent = `${m}:${s.toString().padStart(2,'0')}`;
+  el.className = 'cm-timer' + (cmState.remaining <= 30 ? ' urgent' : '');
+}
+
+// ── Input (CM1) ──
+function cmNum(d) {
+  if (cmState.inputVal.length >= 5) return;
+  cmState.inputVal += d;
+  updateCMDisplay();
+}
+function cmToggleNeg() {
+  if (cmState.inputVal.startsWith('-')) cmState.inputVal = cmState.inputVal.slice(1);
+  else if (cmState.inputVal) cmState.inputVal = '-' + cmState.inputVal;
+  updateCMDisplay();
+}
+function cmBackspace() {
+  cmState.inputVal = cmState.inputVal.slice(0, -1);
+  updateCMDisplay();
+}
+function updateCMDisplay() {
+  const el = document.getElementById('cm-answer-display');
+  if (!cmState.inputVal) { el.textContent = '—'; el.className = 'cm-answer-display empty'; }
+  else { el.textContent = cmState.inputVal; el.className = 'cm-answer-display'; }
+}
+
+// ── Interval selection (CM2) ──
+function cmSelectInterval(idx) {
+  cmState.selectedIntervalIdx = idx;
+  document.querySelectorAll('.cm-interval-btn').forEach((btn, i) => {
+    btn.className = 'cm-interval-btn' + (i === idx ? ' selected' : '');
+  });
+}
+
+// ── Advance ──
+function cmNext() {
+  const q = cmState.questions[cmState.index];
+  const elapsed = (Date.now() - cmState.qStart) / 1000;
+  let correct = false, userAns = null;
+
+  if (cmState.type === 'cm1') {
+    userAns = cmState.inputVal !== '' ? parseInt(cmState.inputVal, 10) : null;
+    correct = userAns === q.answer;
+  } else {
+    const sel = cmState.selectedIntervalIdx;
+    userAns = sel !== null ? sel : null;
+    correct = sel !== null && sel === q._correctIdx;
+  }
+
+  cmState.answers.push({
+    q,
+    userAns,
+    correct,
+    elapsed,
+    timeout: userAns === null,
+    // for recap display
+    userAnsText: cmState.type === 'cm2' && userAns !== null
+      ? fmtInterval(q._intervals[userAns]) : userAns
+  });
+
+  cmState.index++;
+  const cfg = CM_CFG[cmState.type];
+  if (cmState.index >= cfg.qCount) {
+    clearInterval(cmState.timerInterval);
+    endCM();
+  } else {
+    loadCMQuestion();
+  }
+}
+
+function quitCM() {
+  clearInterval(cmState.timerInterval);
+  showScreen('home');
+}
+
+// ── Results ──
+function endCM() {
+  clearInterval(cmState.timerInterval);
+
+  const cfg     = CM_CFG[cmState.type];
+  const answers = cmState.answers;
+  const correct = answers.filter(a => a.correct).length;
+  const total   = Math.max(answers.length, 1);
+  const pct     = Math.round(correct / total * 100);
+  const timed   = answers.filter(a => !a.timeout);
+  const avgTime = timed.length
+    ? (timed.reduce((s, a) => s + a.elapsed, 0) / timed.length).toFixed(1) : '—';
+
+  // Record CM history
+  allStats.cmHistory.push({
+    type: cmState.type, correct, total, pct,
+    label: new Date().toLocaleDateString('en-GB', {day:'numeric', month:'short'}),
+    timestamp: Date.now()
+  });
+  // No cap — keep full history
+  recordSessionAnswers(cmState.answers);
+  recordActivity(); updateStreak(); saveStats();
+
+  // Grade thresholds for 10-question test
+  let grade, gradeLabel, gradeColor;
+  if      (correct >= 9)  { grade='S'; gradeLabel='Excellent — Test-Ready';  gradeColor='var(--accent)'; }
+  else if (correct >= 7)  { grade='A'; gradeLabel='Good — On Target';        gradeColor='var(--green)';  }
+  else if (correct >= 5)  { grade='B'; gradeLabel='Passing — Keep Pushing';  gradeColor='#f59e0b';       }
+  else if (correct >= 3)  { grade='C'; gradeLabel='Below AF Target';         gradeColor='#f97316';       }
+  else                    { grade='D'; gradeLabel='Keep Practicing';         gradeColor='var(--red)';    }
+
+  document.getElementById('er-type').textContent        = cfg.label;
+  document.getElementById('er-grade').textContent       = grade;
+  document.getElementById('er-grade').style.color       = gradeColor;
+  document.getElementById('er-grade-label').textContent = gradeLabel;
+  document.getElementById('er-score').textContent       = `${correct}/${total}`;
+  document.getElementById('er-acc').textContent         = `${pct}%`;
+  document.getElementById('er-avg').textContent         = `${avgTime}s`;
+
+  // For CM: per-op breakdown replaced by time distribution
+  const wrongQs  = answers.filter(a => !a.correct);
+  const slowQs   = answers.filter(a => a.correct && a.elapsed > (cmState.type === 'cm1' ? 21 : 36));
+  document.getElementById('er-op-grid').innerHTML =
+    `<div class="er-op-card" style="grid-column:span 2">
+       <div class="er-op-name">Chain Calculation (add/sub)</div>
+       <div class="er-op-vals" style="color:${correct >= 7 ? 'var(--green)' : 'var(--red)'}">
+         ${correct}/${total} correct · avg ${avgTime}s/question
+       </div>
+     </div>
+     <div class="er-op-card">
+       <div class="er-op-name">Wrong / skipped</div>
+       <div class="er-op-vals" style="color:${wrongQs.length===0?'var(--green)':'var(--red)'}">
+         ${wrongQs.length} question${wrongQs.length!==1?'s':''}
+       </div>
+     </div>
+     <div class="er-op-card">
+       <div class="er-op-name">Slow but correct</div>
+       <div class="er-op-vals" style="color:${slowQs.length===0?'var(--green)':'#f59e0b'}">
+         ${slowQs.length} question${slowQs.length!==1?'s':''}
+       </div>
+     </div>`;
+
+  // Build recap — adapt answers for buildRecapHTML (expects q.text, q.answer, correct, elapsed)
+  session.answers = answers.map(a => ({
+    q: { ...a.q, op: 'chain' },
+    userAns: a.userAns,
+    correct: a.correct,
+    elapsed: a.elapsed,
+    timeout: a.timeout,
+  }));
+  document.getElementById('er-recap').innerHTML = buildRecapHTML(session.answers);
+
+  showScreen('exam-results');
+}
+
+// ══════════════════════════════════
+//  END SESSIONS
+// ══════════════════════════════════
+function endSprint() {
+  clearInterval(session.timerInterval);
+  session.locked = true;
+
+  const answered    = session.sprintScore;     // questions answered (eventually correct)
+  const firstTryOk  = session.sprintAttempted; // first-try correct count
+  const firstTryPct = answered ? Math.round(firstTryOk / answered * 100) : 0;
+
+  // Save to scoreboard (score = questions answered, accuracy = first-try rate)
+  const entry = {
+    score:     answered,
+    attempted: answered,
+    accuracy:  firstTryPct,
+    date:      new Date().toLocaleDateString('en-GB', {day:'numeric', month:'short'}),
+    timestamp: Date.now()
+  };
+  allStats.sprintScores.unshift(entry);
+  // No cap — keep full history
+  recordSessionAnswers(session.answers);
+  recordActivity(); updateStreak();
+  saveStats();
+
+  const prev    = allStats.sprintScores.slice(1);
+  const prevBest = prev.length ? Math.max(...prev.map(s => s.score)) : 0;
+  const isNewBest = answered > prevBest && answered > 0;
+
+  // ── Populate sprint summary overlay ──
+  document.getElementById('ss-score').textContent = answered;
+  document.getElementById('ss-first-try').textContent = `${firstTryOk}/${answered} first-try (${firstTryPct}%)`;
+
+  const badgeEl = document.getElementById('ss-badge');
+  if (isNewBest) {
+    badgeEl.textContent = prev.length === 0 ? '🎉 First sprint done!' : '🏆 New personal best!';
+    badgeEl.style.color = 'var(--accent)';
+  } else if (prevBest) {
+    badgeEl.textContent = `Best: ${prevBest} · ${answered - prevBest >= 0 ? '+' : ''}${answered - prevBest} today`;
+    badgeEl.style.color = answered >= prevBest ? 'var(--green)' : 'var(--muted)';
+  } else {
+    badgeEl.textContent = '';
+  }
+
+  // Per-op analysis: avg speed + first-try rate, sorted slowest first
+  const opMap = {};
+  session.answers.forEach(a => {
+    const op = a.q.op;
+    if (!opMap[op]) opMap[op] = { times:[], firstTry:0, n:0 };
+    opMap[op].times.push(a.elapsed);
+    if (a.correct) opMap[op].firstTry++;
+    opMap[op].n++;
+  });
+
+  const OP_INFO = {add:{icon:'➕',name:'Addition'}, sub:{icon:'➖',name:'Subtraction'}, mul:{icon:'✖️',name:'Multiply'}, div:{icon:'➗',name:'Division'}};
+  const rows = Object.entries(opMap)
+    .map(([op, d]) => ({
+      op,
+      avg: d.times.reduce((s,t)=>s+t,0) / d.times.length,
+      firstTryPct: Math.round(d.firstTry / d.n * 100),
+      n: d.n,
+      retryCount: d.n - d.firstTry
+    }))
+    .sort((a, b) => b.avg - a.avg); // slowest first
+
+  const insEl = document.getElementById('ss-insights');
+  insEl.innerHTML = rows.map(r => {
+    const info    = OP_INFO[r.op] || {icon:'', name:r.op};
+    const color   = r.avg <= 4 ? 'var(--green)' : r.avg <= 7 ? 'var(--accent)' : 'var(--red)';
+    const retryTxt = r.retryCount > 0 ? ` · ${r.retryCount} retry${r.retryCount>1?'s':''}` : '';
+    return `<div class="ss-row">
+      <span class="ss-op">${info.icon}</span>
+      <span class="ss-name">${info.name}</span>
+      <span class="ss-time" style="color:${color}">${r.avg.toFixed(1)}s</span>
+      <span class="ss-detail">${r.firstTryPct}%${retryTxt}</span>
+    </div>`;
+  }).join('') || '<div style="color:var(--muted);font-size:13px">No data</div>';
+
+  // Mistakes recap
+  document.getElementById('ss-recap').innerHTML = buildRecapHTML(session.answers);
+
+  document.getElementById('sprint-summary-overlay').classList.add('show');
+}
+
+function closeSprintSummary() {
+  document.getElementById('sprint-summary-overlay').classList.remove('show');
+  showScreen('home');
+}
+
+function endPractice() {
+  clearInterval(session.timerInterval);
+  const answers  = session.answers;
+  const total    = answers.length;
+  const correct  = answers.filter(a => a.correct).length;
+  const accuracy = Math.round(correct / total * 100);
+  const avgTime  = (answers.reduce((s,a)=>s+a.elapsed,0)/total).toFixed(1);
+
+  updateStreak();
+  saveStats();
+
+  document.getElementById('results-emoji').textContent   = accuracy>=90?'🏆':accuracy>=70?'🎯':'💪';
+  document.getElementById('results-title').textContent   = accuracy>=90?'Outstanding!':accuracy>=70?'Good Session!':'Keep Practicing!';
+  document.getElementById('results-sub').textContent     = `${correct}/${total} correct`;
+  document.getElementById('res-score').textContent       = `${correct}/${total}`;
+  document.getElementById('res-accuracy').textContent    = accuracy+'%';
+  document.getElementById('res-avg-time').textContent    = avgTime+'s';
+
+  const ops = {add:{c:0,t:0},sub:{c:0,t:0},mul:{c:0,t:0}};
+  answers.forEach(a => { ops[a.q.op].t++; if(a.correct) ops[a.q.op].c++; });
+  ['add','sub','mul','div'].forEach(op => {
+    const pct = ops[op].t ? Math.round(ops[op].c/ops[op].t*100) : null;
+    document.getElementById(`bd-${op}-pct`).textContent = pct!==null?pct+'%':'—';
+    const bar = document.getElementById(`bd-${op}-bar`);
+    bar.style.width = (pct||0)+'%';
+    bar.style.background = pct===null?'#e5e7eb':pct>=80?'var(--green)':pct>=60?'var(--gold)':'var(--red)';
+  });
+
+  showScreen('results');
+}
+
+function updateStreak() {
+  const today = new Date().toDateString();
+  if (allStats.lastDate !== today) {
+    const yesterday = new Date(Date.now()-86400000).toDateString();
+    allStats.streak = (allStats.lastDate === yesterday) ? allStats.streak + 1 : 1;
+    allStats.lastDate = today;
+  }
+}
+
+// ══════════════════════════════════
+//  SCOREBOARD RENDER
+// ══════════════════════════════════
+function renderScoreboard(containerId) {
+  const el = document.getElementById(containerId);
+  const scores = allStats.sprintScores; // all time
+  if (!scores.length) { el.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:8px 0">No sprint sessions yet.</div>'; return; }
+
+  // Sort by score desc for ranking
+  const sorted = [...scores].sort((a,b) => b.score - a.score);
+  const topScore = sorted[0].score;
+
+  el.innerHTML = sorted.map((s, i) => {
+    const medal = i===0?'🥇':i===1?'🥈':i===2?'🥉':'';
+    const isNew = s === scores[0]; // most recent
+    return `<div class="scoreboard-row">
+      <div class="sb-rank">${medal || (i+1)}</div>
+      <div class="sb-score">${s.score}</div>
+      <div class="sb-date">${s.date}${isNew?' · now':''}</div>
+      <div class="sb-acc">${s.accuracy}%</div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════
+//  STATS SCREEN — COACHING ENGINE
+// ══════════════════════════════════
+// ── Activity + history tracking ──
+function recordActivity() {
+  const key = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+  allStats.activityLog[key] = (allStats.activityLog[key] || 0) + 1;
+  // No pruning — keep full history
+}
+
+function renderStatsScreen() {
+  const ALL_TABLES = [2,3,4,5,6,7,8,9,11,12,13,14,15,16,17,18,19,20];
+  const OP_META = [
+    {op:'add', icon:'➕', name:'Addition',    piloLabel:'Mental Arith. A · Add/Sub',        piloTarget:4.0},
+    {op:'sub', icon:'➖', name:'Subtraction', piloLabel:'Mental Arith. A · Add/Sub',        piloTarget:4.0},
+    {op:'mul', icon:'✖️', name:'Multiply',    piloLabel:'Mental Arith. B · Mul/Div',        piloTarget:5.0},
+    {op:'div', icon:'➗', name:'Division',    piloLabel:'Mental Arith. B · Mul/Div',        piloTarget:5.0},
+  ];
+
+  // Mental math technique tips per operation
+  const TIPS = {
+    add: { short:'Round & adjust: 48+37 = 50+37−2 = 85', method:'rounding to nearest 10' },
+    sub: { short:'Count up: 83−47 → +3→50, +33→83 = 36', method:'bridging through 10s' },
+    mul: { short:'Distribute: 17×8 = (10×8)+(7×8) = 136', method:'break into 10s and units' },
+    div: { short:'Think ×: 96÷8 → "8×12=96" → 12', method:'reverse multiplication' },
+  };
+
+  // Period-filtered data aliases (fall back to allStats when period = 'all')
+  const vByOp       = statsViewData ? statsViewData.byOp       : allStats.byOp;
+  const vTableStats = statsViewData ? statsViewData.tableStats  : allStats.tableStats;
+  const vSprints    = (statsViewData ? statsViewData.sprintScores : null) || allStats.sprintScores;
+
+  // ── Aggregates (always all-time for readiness card) ──
+  const totalQ = Object.values(allStats.byOp).reduce((s,o)=>s+o.t, 0);
+  const totalC = Object.values(allStats.byOp).reduce((s,o)=>s+o.c, 0);
+  const totalT = Object.values(allStats.byOp).reduce((s,o)=>s+(o.totalTime||0), 0);
+  const overallAcc = totalQ ? Math.round(totalC/totalQ*100) : 0;
+  const overallAvg = totalQ ? totalT/totalQ : null;
+
+  // Per-op computed data — uses period-filtered data for display sections
+  const opsData = OP_META.map(m => {
+    const o = vByOp[m.op];
+    if (!o || o.t < 3) return null;
+    return { m, avg: o.totalTime/o.t, acc: Math.round(o.c/o.t*100), n: o.t };
+  }).filter(Boolean).sort((a,b) => b.avg - a.avg); // slowest first
+
+  // Worst table (uses period-filtered tableStats)
+  let worstTable = null, worstTableAvg = 0;
+  Object.entries(vTableStats).forEach(([n,v]) => {
+    if (v.t < 3) return;
+    const avg = v.totalTime / v.t;
+    if (avg > worstTableAvg) { worstTableAvg = avg; worstTable = { n: parseInt(n), avg }; }
+  });
+
+  // ── Key numbers ──
+  document.getElementById('st-streak').textContent    = allStats.streak || 0;
+  document.getElementById('st-acc').textContent       = totalQ ? overallAcc+'%' : '—';
+  document.getElementById('st-avg-speed').textContent = overallAvg ? overallAvg.toFixed(1)+'s' : '—';
+  document.getElementById('st-total-q').textContent   = totalQ || '—';
+
+  // ── Readiness grade ──
+  {
+    const card    = document.getElementById('st-readiness-card');
+    const gradeEl = document.getElementById('st-grade');
+    const labelEl = document.getElementById('st-readiness-label');
+    const subEl   = document.getElementById('st-readiness-sub');
+    const barEl   = document.getElementById('st-readiness-bar');
+
+    if (!overallAvg || totalQ < 10) {
+      gradeEl.textContent    = '?';
+      gradeEl.style.color    = 'var(--muted)';
+      labelEl.textContent    = `${Math.min(totalQ,10)}/10 questions to unlock`;
+      subEl.textContent      = 'Keep answering to get your Psy0/Psy1 readiness grade.';
+      card.style.borderColor = 'var(--border)';
+      barEl.style.width      = (Math.min(totalQ,10)/10*100)+'%';
+      barEl.style.background = 'var(--muted)';
+    } else {
+      const speedScore = Math.max(0, Math.min(100, (10 - overallAvg) / 6 * 100));
+      const readiness  = Math.round(speedScore * 0.55 + overallAcc * 0.45);
+      let grade, label, sub, color;
+      if      (overallAvg <= 3.5 && overallAcc >= 92) { grade='S'; label='Elite 🏆 — exceeds Psy0/Psy1';  sub='You\'re above test requirements. Switch to 3-digit and maintain.'; color='var(--accent)'; }
+      else if (overallAvg <= 4.5 && overallAcc >= 85) { grade='A'; label='Test-ready 🎯';                  sub='You meet Air France Cadet speed. Stay sharp and consistent.';     color='var(--green)'; }
+      else if (overallAvg <= 6   && overallAcc >= 75) { grade='B'; label='Almost there ✈️';                sub='Very close. Drill your slowest operation every day.';             color='var(--accent)'; }
+      else if (overallAvg <= 9   && overallAcc >= 58) { grade='C'; label='In training 💪';                 sub='Good foundation. Targeted practice will accelerate you.';         color='#F0A500'; }
+      else                                             { grade='D'; label='Building base 📚';              sub='Focus on accuracy first — speed naturally follows.';              color='var(--red)'; }
+
+      gradeEl.textContent    = grade;
+      gradeEl.style.color    = color;
+      labelEl.textContent    = label;
+      subEl.textContent      = sub;
+      card.style.borderColor = color;
+      barEl.style.width      = readiness+'%';
+      barEl.style.background = color;
+    }
+  }
+
+  // ── Training Plan ──
+  {
+    const planEl = document.getElementById('st-training-plan');
+    const items  = [];
+
+    // P1: Accuracy crisis — correctness before speed
+    const crisisOp = opsData.find(d => d.acc < 68);
+    if (crisisOp) {
+      items.push(`Stop and fix <b>${crisisOp.m.name}</b> accuracy — ${crisisOp.acc}% is failing you. Switch to Easy, slow down, and aim for 90%+ correct before speeding up again.`);
+    }
+
+    // P2: Slowest operation that's above the 5.5s threshold
+    const slowOp = opsData.find(d => d.avg > 5.5 && (!crisisOp || d.m.op !== crisisOp.m.op));
+    if (slowOp) {
+      const tip = TIPS[slowOp.m.op];
+      items.push(`Drill <b>${slowOp.m.name}</b> daily — ${slowOp.avg.toFixed(1)}s avg must reach &lt;5s. Use the <b>${tip.method}</b> technique: ${tip.short}`);
+    }
+
+    // P3: Worst multiplication table if slow
+    if (worstTable && worstTable.avg > 6.5 && items.length < 3) {
+      items.push(`Tables Mastery on <b>×${worstTable.n}</b> — ${worstTable.avg.toFixed(1)}s avg means it's not automatic yet. Do 3+ rounds until you stop thinking and just know it.`);
+    }
+
+    // P4: Difficulty upgrade if ready
+    if (items.length < 3 && overallAvg && overallAvg <= 5.5 && overallAcc >= 80 && state.difficulty !== 'hard') {
+      items.push(`Upgrade to <b>Hard</b> mode — your ${overallAvg.toFixed(1)}s avg and ${overallAcc}% accuracy on ${state.difficulty} means you need harder numbers to keep improving.`);
+    }
+
+    // P5: Try 3-digit if 2-digit is solid
+    if (items.length < 3 && overallAvg && overallAvg <= 5 && overallAcc >= 85 && state.digitMode === '2digit') {
+      items.push(`Add <b>3-digit mode</b> to your rotation — Psy1 advanced sections include 3-digit operations and your 2-digit base is now solid enough.`);
+    }
+
+    // P6: Timed sprint conditioning
+    if (items.length < 3) {
+      const sc = allStats.sprintScores.length;
+      if      (sc === 0)  items.push(`Do your <b>first timed Sprint</b> now. The clock changes everything — you need reps under pressure before the actual test.`);
+      else if (sc < 5)    items.push(`Do more <b>Sprints</b> — you've only done ${sc}. Timed pressure is its own skill. The test is always against the clock.`);
+      else                items.push(`Run a <b>Sprint</b> today to stay conditioned to timed pressure — it's the closest simulation to actual Psy0/Psy1 test conditions.`);
+    }
+
+    // P7: Weakest accuracy (if no crisis)
+    if (items.length < 3) {
+      const lowAcc = [...opsData].sort((a,b) => a.acc-b.acc)[0];
+      if (lowAcc && lowAcc.acc < 82) {
+        items.push(`Accuracy on <b>${lowAcc.m.name}</b> is ${lowAcc.acc}% — needs to hit 88%+ for test reliability. Do a slow Practice session focused on not missing.`);
+      }
+    }
+
+    planEl.innerHTML = items.slice(0,3).map((txt,i) =>
+      `<div class="coach-item"><span class="coach-num">${i+1}</span><span class="coach-text">${txt}</span></div>`
+    ).join('') || '<div class="coach-item"><span class="coach-num">✓</span><span class="coach-text">Your data looks solid — keep your streak and maintain speed daily.</span></div>';
+  }
+
+  // ── Air France / Pilotest Speed Targets ──
+  {
+    const piloEl = document.getElementById('st-pilotest-map');
+    const sections = [
+      {
+        label:'Mental Arith. A — Additions & Subtractions',
+        note:'Core Psy0 section · 2-digit operands · target: fast + accurate',
+        ops:['add','sub'], target:4.0
+      },
+      {
+        label:'Mental Arith. B — Multiplications & Divisions',
+        note:'Tables ×2–×20 · division by 1 digit · Psy0/Psy1',
+        ops:['mul','div'], target:5.0
+      },
+      {
+        label:'Psy1 Advanced — 3-Digit Operations',
+        note:'3-digit + 2-digit · 3-digit × 1-digit · train with 3-digit mode',
+        ops:['add','sub','mul','div'], target:6.0, advanced:true
+      }
+    ];
+
+    piloEl.innerHTML = sections.map(sec => {
+      const secOps = sec.ops.map(op => vByOp[op]).filter(o => o && o.t >= 3);
+      if (!secOps.length) {
+        return `<div class="pilo-row">
+          <div class="pilo-left"><div class="pilo-section">${sec.label}</div><div class="pilo-note">${sec.note}</div></div>
+          <div class="pilo-right"><div class="pilo-speed" style="color:var(--muted)">—</div><div class="pilo-target">target &lt;${sec.target}s</div></div>
+          <div class="pilo-status">⬜</div>
+        </div>`;
+      }
+      const avgSec = secOps.reduce((s,o)=>s+(o.totalTime||0),0) / secOps.reduce((s,o)=>s+o.t,0);
+      const accSec = Math.round(secOps.reduce((s,o)=>s+o.c,0) / secOps.reduce((s,o)=>s+o.t,0) * 100);
+      let status, speedColor;
+      if      (avgSec <= sec.target && accSec >= 85) { status='✅'; speedColor='var(--green)'; }
+      else if (avgSec <= sec.target * 1.35)           { status='⚠️'; speedColor='var(--accent)'; }
+      else                                             { status='❌'; speedColor='var(--red)'; }
+      const gap = avgSec > sec.target ? `+${(avgSec-sec.target).toFixed(1)}s to close` : `${(sec.target-avgSec).toFixed(1)}s margin`;
+      return `<div class="pilo-row">
+        <div class="pilo-left">
+          <div class="pilo-section">${sec.label}</div>
+          <div class="pilo-note">${sec.note} · ${accSec}% acc · ${gap}</div>
+        </div>
+        <div class="pilo-right">
+          <div class="pilo-speed" style="color:${speedColor}">${avgSec.toFixed(1)}s</div>
+          <div class="pilo-target">target &lt;${sec.target}s</div>
+        </div>
+        <div class="pilo-status">${status}</div>
+      </div>`;
+    }).join('');
+  }
+
+  // ── Difficulty Advisor ──
+  {
+    const diffEl = document.getElementById('st-difficulty-advice');
+    if (!overallAvg || totalQ < 15) {
+      diffEl.innerHTML = '<div class="st-empty">Need ≥15 questions to unlock difficulty advice.</div>';
+    } else {
+      const cur = state.difficulty;
+      const diffLabel = {easy:'Easy 🟢', medium:'Medium 🟡', hard:'Hard 🔴'};
+      const rows = opsData.map(({m, avg, acc}) => {
+        let chip, why;
+        if (cur === 'easy') {
+          if (avg <= 4 && acc >= 88)       { chip=['ready','→ Move to Medium']; why=`${avg.toFixed(1)}s, ${acc}% — you've mastered Easy. Step up.`; }
+          else if (acc < 75)               { chip=['notyet','Fix accuracy first']; why=`${acc}% accuracy — reach 85%+ before increasing difficulty.`; }
+          else                             { chip=['hold','Keep on Easy']; why=`${avg.toFixed(1)}s, ${acc}% — build more consistency first.`; }
+        } else if (cur === 'medium') {
+          if (avg <= 4.5 && acc >= 87)     { chip=['ready','→ Ready for Hard']; why=`${avg.toFixed(1)}s at ${acc}% — you're dominating Medium. Go harder.`; }
+          else if (avg <= 5.5 && acc >= 82){ chip=['close','Almost — keep at Medium']; why=`${avg.toFixed(1)}s, ${acc}% — almost there. Hit <5s and 87%+ to upgrade.`; }
+          else if (acc < 72)               { chip=['notyet','Accuracy first']; why=`${acc}% is too inconsistent. Slow down until 82%+ before focusing on speed.`; }
+          else                             { chip=['hold','Stay Medium']; why=`${avg.toFixed(1)}s avg — target <5s before moving to Hard.`; }
+        } else { // hard
+          if (avg <= 4.5 && acc >= 85)     { chip=['ready','🏆 Test-ready at Hard']; why=`${avg.toFixed(1)}s avg on Hard exceeds Psy0/Psy1 requirements. Elite level.`; }
+          else if (avg <= 6.5)             { chip=['close','Keep grinding Hard']; why=`${avg.toFixed(1)}s — Hard is the right level. Target <5s.`; }
+          else                             { chip=['notyet','Hard is too tough']; why=`${avg.toFixed(1)}s is too slow on Hard. Do more Medium reps to build confidence.`; }
+        }
+        return `<div class="diff-row">
+          <span class="diff-op">${m.icon}</span>
+          <div class="diff-right">
+            <div class="diff-label">${m.name} <span class="diff-chip ${chip[0]}">${chip[1]}</span></div>
+            <div class="diff-why">${why}</div>
+          </div>
+        </div>`;
+      });
+      diffEl.innerHTML = `<div style="font-size:11px;color:var(--muted);font-weight:700;margin-bottom:10px">Current setting: <span style="color:var(--text)">${diffLabel[cur]||cur}</span></div>`
+        + (rows.length ? rows.join('') : '<div class="st-empty">Answer ≥3 questions per operation.</div>');
+    }
+  }
+
+  // ── Operations: speed bars with technique tips ──
+  {
+    const opRowsEl = document.getElementById('st-op-rows');
+    if (!opsData.length) {
+      opRowsEl.innerHTML = '<div class="st-empty">Answer ≥3 questions per operation to see analysis.</div>';
+      document.getElementById('st-target-label').textContent = '';
+    } else {
+      const maxAvg    = opsData[0].avg;
+      const showTgt   = maxAvg > 4;
+      const targetPct = showTgt ? Math.min(93, Math.round(4 / maxAvg * 100)) : null;
+
+      opRowsEl.innerHTML = opsData.map(({m, avg, acc, n}) => {
+        const barW   = Math.round(avg / maxAvg * 100);
+        const color  = avg <= 4 ? 'var(--green)' : avg <= 7 ? 'var(--accent)' : 'var(--red)';
+        const accCls = acc >= 85 ? 'acc-ok' : acc >= 70 ? 'acc-mid' : 'acc-bad';
+        const tgt    = targetPct ? `<div class="op-target" style="left:${targetPct}%"></div>` : '';
+        const showTip = avg > 6 || acc < 75;
+        const tip    = showTip ? `<div class="op-tip">💡 <b>Technique:</b> ${TIPS[m.op].short}</div>` : '';
+        return `<div class="op-row">
+          <div class="op-row-top">
+            <span class="op-row-emoji">${m.icon}</span>
+            <span class="op-row-name">${m.name} <span style="font-size:10px;color:var(--muted);font-weight:600">${n}q</span></span>
+            <span class="op-row-acc ${accCls}">${acc}%</span>
+            <span class="op-row-speed" style="color:${color}">${avg.toFixed(1)}s</span>
+          </div>
+          <div class="speed-bar-wrap">
+            <div class="speed-bar" style="width:${barW}%;background:${color}"></div>
+            ${tgt}
+          </div>
+          ${tip}
+        </div>`;
+      }).join('');
+      document.getElementById('st-target-label').textContent = showTgt ? '▏= 4s Air France target' : '✓ All operations within 4s target!';
+    }
+  }
+
+  // ── Times Table Heatmap ──
+  {
+    const gridEl = document.getElementById('st-table-grid');
+    gridEl.innerHTML = ALL_TABLES.map(n => {
+      const v = vTableStats[n];
+      if (!v || v.t < 2) {
+        return `<div class="tc" style="background:var(--border)">
+          <span class="tc-n" style="color:var(--muted)">×${n}</span>
+          <span class="tc-t" style="color:var(--muted)">—</span>
+        </div>`;
+      }
+      const avg = v.totalTime / v.t;
+      let bg, tc;
+      if      (avg <= 4) { bg='rgba(30,158,96,0.22)'; tc='#1E9E60'; }
+      else if (avg <= 7) { bg='rgba(200,160,67,0.22)'; tc='#C8A043'; }
+      else               { bg='rgba(200,16,46,0.18)';  tc='#C8102E'; }
+      return `<div class="tc tc-data" style="background:${bg}" title="×${n}: ${avg.toFixed(1)}s avg · ${Math.round(v.c/v.t*100)}% acc · ${v.t}q">
+        <span class="tc-n" style="color:${tc}">×${n}</span>
+        <span class="tc-t" style="color:${tc}">${avg.toFixed(1)}s</span>
+      </div>`;
+    }).join('');
+  }
+
+  // ── Sprint Trend Chart ──
+  {
+    const chartEl = document.getElementById('st-sprint-chart');
+    const sprints = [...vSprints].reverse(); // period-filtered, oldest first
+    if (sprints.length < 2) {
+      chartEl.innerHTML = '<div class="st-empty">Complete ≥2 sprints to see your progression.</div>';
+    } else {
+      const maxS=Math.max(...sprints.map(s=>s.score)), minS=Math.min(...sprints.map(s=>s.score));
+      const range=maxS-minS||1, W=280, H=72, GAP=4, MIN_H=10;
+      const bw=Math.floor((W-(sprints.length-1)*GAP)/sprints.length);
+      const bars=sprints.map((s,i)=>{
+        const frac=(s.score-minS)/range, bh=MIN_H+Math.round(frac*(H-MIN_H));
+        const x=i*(bw+GAP), clr=s.score>=maxS*0.88?'#1E9E60':s.score>=maxS*0.65?'#C8A043':'#C8102E';
+        return `<rect x="${x}" y="${H-bh}" width="${bw}" height="${bh}" rx="3" fill="${clr}" opacity="${i===sprints.length-1?1:0.72}"/>
+                <text x="${x+bw/2}" y="${H+13}" text-anchor="middle" font-size="9" fill="var(--muted)" font-family="Raleway,sans-serif" font-weight="600">${s.score}</text>`;
+      }).join('');
+      const f3=sprints.slice(0,3).reduce((s,x)=>s+x.score,0)/3;
+      const l3=sprints.slice(-3).reduce((s,x)=>s+x.score,0)/3;
+      const trend=l3>f3+1?'📈 Improving':l3<f3-1?'📉 Declining':'➡️ Steady';
+      const best=Math.max(...sprints.map(s=>s.score));
+      chartEl.innerHTML=`<div class="sprint-chart-wrap">
+        <svg viewBox="0 0 ${W} ${H+16}" style="width:100%;height:auto;overflow:visible" xmlns="http://www.w3.org/2000/svg">${bars}</svg>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;color:var(--muted);margin-top:4px">
+          <span>oldest</span>
+          <span style="font-weight:700;color:var(--text2)">${trend} · best: ${best}</span>
+          <span>latest</span>
+        </div>
+      </div>`;
+    }
+  }
+
+  // ── Practice Records ──
+  {
+    const practiceEl = document.getElementById('st-practice-rows');
+    const prKeys = Object.keys(allStats.bestPracticeTimes);
+    if (!prKeys.length) {
+      practiceEl.innerHTML = '<div class="st-empty">Complete a practice session to see records.</div>';
+    } else {
+      const fk = k => {
+        if (k.startsWith('mastery-')) return `Tables ${k.replace('mastery-','').split(',').map(n=>'×'+n).join(' ')}`;
+        const p=k.split('-'); return `${p[1]}Q · ${p[2].charAt(0).toUpperCase()+p[2].slice(1)}`;
+      };
+      practiceEl.innerHTML = prKeys.sort().map(k => {
+        const best=allStats.bestPracticeTimes[k], times=allStats.practiceTimes[k]||[];
+        const avg=times.length>=2?Math.round(times.reduce((a,b)=>a+b,0)/times.length):null;
+        let trend='', tc='';
+        if (times.length>=3) {
+          const delta=times[times.length-1]-times[times.length-3];
+          trend=delta<-2?'↓':delta>2?'↑':'→';
+          tc=delta<-2?'var(--green)':delta>2?'var(--red)':'var(--muted)';
+        }
+        const tspan=trend?` <span style="color:${tc};font-weight:900">${trend}</span>`:'';
+        return `<div class="rec-row">
+          <span class="rec-key">${fk(k)}</span>
+          <span class="rec-vals">🏅 ${fmtTime(best)}${avg?' · avg '+fmtTime(avg):''}${tspan} · ${times.length}×</span>
+        </div>`;
+      }).join('');
+    }
+  }
+
+  renderOpTrends();
+  renderTableDeepDive();
+  renderAddSubZones();
+  renderRaceToTarget();
+  renderSprintTrend();
+  renderCMHistory();
+  renderActivityChart();
+  renderScoreboard('stats-scoreboard-list');
+  updateStatsPeriodUI();
+}
+
+// ── CM Exam History ──
+function renderCMHistory() {
+  const el = document.getElementById('st-cm-history');
+  const hist = (statsViewData ? statsViewData.cmHistory : null) || allStats.cmHistory || [];
+  if (!hist.length) {
+    el.innerHTML = '<div class="st-empty">Complete a CM1 or CM2 exam to see history.</div>';
+    return;
+  }
+
+  const cm1 = hist.filter(h => h.type === 'cm1'); // all time
+  const cm2 = hist.filter(h => h.type === 'cm2'); // all time
+
+  // Helper: render a small SVG line chart
+  function lineChart(data, color, target) {
+    if (!data.length) return '<div class="st-empty" style="font-size:11px">No sessions yet.</div>';
+    const W = 240, H = 58, PL = 8, PB = 14;
+    const n = data.length;
+    const vals = data.map(d => d.pct);
+    const lo = Math.max(0, Math.min(...vals) - 8);
+    const hi = Math.min(100, Math.max(...vals) + 8);
+    const range = hi - lo || 1;
+    const px = i => (PL + (n === 1 ? (W - PL) / 2 : i * (W - PL) / (n - 1))).toFixed(1);
+    const py = v => (H - (v - lo) / range * H * 0.84 - H * 0.08).toFixed(1);
+
+    const line = data.map((d, i) => `${i === 0 ? 'M' : 'L'}${px(i)},${py(d.pct)}`).join(' ');
+    const dots = data.map((d, i) => {
+      const isLast = i === n - 1;
+      const col = d.pct >= (target || 70) ? 'var(--green)' : d.pct >= 50 ? '#f59e0b' : 'var(--red)';
+      return `<circle cx="${px(i)}" cy="${py(d.pct)}" r="${isLast ? 4 : 2.5}" fill="${col}" stroke="var(--bg)" stroke-width="${isLast ? 1.5 : 0}"/>`;
+    }).join('');
+    const lastD = data[n - 1];
+    const lastLabel = `<text x="${px(n-1)}" y="${(parseFloat(py(lastD.pct)) - 6).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="800" fill="var(--text)" font-family="Raleway,sans-serif">${lastD.pct}%</text>`;
+    const targetY = py(target || 70);
+    const tLine = `<line x1="${PL}" y1="${targetY}" x2="${W}" y2="${targetY}" stroke="var(--green)" stroke-dasharray="4,3" stroke-width="1.2" opacity="0.5"/>
+      <text x="${W}" y="${(parseFloat(targetY) - 3).toFixed(1)}" text-anchor="end" font-size="7" fill="var(--green)" font-family="Raleway,sans-serif" opacity="0.8">70% pass</text>`;
+
+    // X labels: first, last
+    const xLabels = [0, n - 1].map(i =>
+      data[i]?.label ? `<text x="${px(i)}" y="${H + PB - 1}" text-anchor="${i === 0 ? 'start' : 'end'}" font-size="7.5" fill="var(--muted)" font-family="Raleway,sans-serif">${data[i].label}</text>` : ''
+    ).join('');
+
+    return `<svg viewBox="0 0 ${W} ${H + PB}" style="width:100%;height:auto;overflow:visible" xmlns="http://www.w3.org/2000/svg">
+      <line x1="${PL}" y1="${H}" x2="${W}" y2="${H}" stroke="var(--border)" stroke-width="0.8"/>
+      ${tLine}
+      <path d="${line}" stroke="${color}" stroke-width="2.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+      ${dots}${lastLabel}${xLabels}
+    </svg>`;
+  }
+
+  const cm1Best = cm1.length ? Math.max(...cm1.map(h => h.pct)) : null;
+  const cm2Best = cm2.length ? Math.max(...cm2.map(h => h.pct)) : null;
+
+  el.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:4px">
+      <div>
+        <div style="font-size:11px;font-weight:800;color:var(--accent);margin-bottom:6px">
+          CM1 ${cm1.length ? `· ${cm1.length} session${cm1.length>1?'s':''} · best ${cm1Best}%` : ''}
+        </div>
+        ${lineChart(cm1, 'var(--accent)', 70)}
+      </div>
+      <div>
+        <div style="font-size:11px;font-weight:800;color:#8b5cf6;margin-bottom:6px">
+          CM2 ${cm2.length ? `· ${cm2.length} session${cm2.length>1?'s':''} · best ${cm2Best}%` : ''}
+        </div>
+        ${lineChart(cm2, '#8b5cf6', 70)}
+      </div>
+    </div>
+    <div style="font-size:10px;color:var(--muted);text-align:center;margin-top:4px">≥70% = Air France target · green dots = passing</div>
+  `;
+}
+
+// ── Record per-question data to daily stats ──
+function recordSessionAnswers(answers) {
+  if (!answers || !answers.length) return;
+  const today = new Date().toISOString().slice(0, 10);
+  if (!allStats.dailyOp)    allStats.dailyOp    = {};
+  if (!allStats.dailyTable) allStats.dailyTable = {};
+  if (!allStats.dailyZone)  allStats.dailyZone  = {};
+  if (!allStats.dailyOp[today])    allStats.dailyOp[today]    = {};
+  if (!allStats.dailyTable[today]) allStats.dailyTable[today] = {};
+  if (!allStats.dailyZone[today])  allStats.dailyZone[today]  = {};
+
+  const dOp   = allStats.dailyOp[today];
+  const dTbl  = allStats.dailyTable[today];
+  const dZone = allStats.dailyZone[today];
+
+  answers.forEach(({ q, elapsed, correct }) => {
+    if (!q || !elapsed || !q.op || q.op === 'chain') return;
+    const ok = correct ? 1 : 0;
+    const op = q.op;
+
+    // Daily op aggregate
+    if (!dOp[op]) dOp[op] = { n:0, ok:0, t:0 };
+    dOp[op].n++; dOp[op].ok += ok; dOp[op].t += elapsed;
+
+    // Per-table for multiplication
+    if (op === 'mul') {
+      const m = q.text.match(/(\d+)\s*×\s*(\d+)/);
+      if (m) {
+        const tbl = String(Math.min(parseInt(m[1]), parseInt(m[2])));
+        if (!dTbl[tbl]) dTbl[tbl] = { n:0, ok:0, t:0 };
+        dTbl[tbl].n++; dTbl[tbl].ok += ok; dTbl[tbl].t += elapsed;
+      }
+    }
+
+    // Zone breakdown for add/sub
+    if (op === 'add' || op === 'sub') {
+      const pat = op === 'add' ? /(\d+)\s*\+\s*(\d+)/ : /(\d+)\s*[-−]\s*(\d+)/;
+      const m = q.text.match(pat);
+      if (m) {
+        const a = parseInt(m[1]), b = parseInt(m[2]);
+        const zA = a >= 100 ? 3 : a >= 10 ? 2 : 1;
+        const zB = b >= 100 ? 3 : b >= 10 ? 2 : 1;
+        const zKey = `${op[0]}${zA}${zB}`;
+        if (!dZone[zKey]) dZone[zKey] = { n:0, ok:0, t:0 };
+        dZone[zKey].n++; dZone[zKey].ok += ok; dZone[zKey].t += elapsed;
+      }
+    }
+  });
+}
+
+let opTrendTab = 'add';
+function setOpTrendTab(op) {
+  opTrendTab = op;
+  const el = document.getElementById('st-op-trends');
+  if (el) renderOpTrends();
+}
+
+// ── Activity view toggle ──
+function setActivityView(v) {
+  activityView = v;
+  if (v === 'month') activityCalOffset = 0; // reset to current month when switching
+  ['14d','month'].forEach(k => {
+    const btn = document.getElementById('actv-btn-'+k);
+    if (btn) btn.className = 'actv-tab' + (k === v ? ' active' : '');
+  });
+  renderActivityChart();
+}
+function navActivityMonth(delta) {
+  activityCalOffset = Math.min(0, activityCalOffset + delta);
+  renderActivityChart();
+}
+
+// ════════════════════════════════════════════════════
+//  STATS GLOBAL PERIOD FILTER
+// ════════════════════════════════════════════════════
+
+function getStatsPeriodBounds() {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const todayStr = today.toISOString().slice(0,10);
+  if (statsTimePeriod === 'all') {
+    return { startStr:'2000-01-01', endStr:todayStr, label:'All time', canGoBack:false };
+  }
+  if (statsTimePeriod === 'week') {
+    const dow    = (today.getDay() + 6) % 7; // Mon=0
+    const wStart = new Date(today); wStart.setDate(today.getDate() - dow + statsTimeOffset * 7);
+    const wEnd   = new Date(wStart); wEnd.setDate(wStart.getDate() + 6);
+    const ss = wStart.toISOString().slice(0,10);
+    const es = wEnd.toISOString().slice(0,10);
+    const label = statsTimeOffset === 0 ? 'This week'
+      : statsTimeOffset === -1 ? 'Last week'
+      : wStart.toLocaleDateString('en-GB',{day:'numeric',month:'short'}) + ' – ' + wEnd.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+    return { startStr:ss, endStr:es, label, canGoBack:true };
+  }
+  if (statsTimePeriod === 'month') {
+    const ref      = new Date(today.getFullYear(), today.getMonth() + statsTimeOffset, 1);
+    const monthEnd = new Date(ref.getFullYear(), ref.getMonth()+1, 0);
+    const ss = ref.toISOString().slice(0,10);
+    const es = monthEnd.toISOString().slice(0,10);
+    const label = statsTimeOffset === 0 ? 'This month'
+      : statsTimeOffset === -1 ? 'Last month'
+      : ref.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+    return { startStr:ss, endStr:es, label, canGoBack:true };
+  }
+  return { startStr:'2000-01-01', endStr:todayStr, label:'All time', canGoBack:false };
+}
+
+function computeStatsViewData() {
+  if (statsTimePeriod === 'all') { statsViewData = null; return; }
+  const { startStr, endStr } = getStatsPeriodBounds();
+  const inRange = ([k]) => k >= startStr && k <= endStr;
+
+  const dailyOp    = Object.fromEntries(Object.entries(allStats.dailyOp    || {}).filter(inRange));
+  const dailyTable = Object.fromEntries(Object.entries(allStats.dailyTable || {}).filter(inRange));
+  const dailyZone  = Object.fromEntries(Object.entries(allStats.dailyZone  || {}).filter(inRange));
+
+  // Recompute byOp from filtered dailyOp
+  const byOp = {};
+  ['add','sub','mul','div'].forEach(op => { byOp[op] = { c:0, t:0, totalTime:0 }; });
+  Object.values(dailyOp).forEach(v => {
+    ['add','sub','mul','div'].forEach(op => {
+      if (!v[op]) return;
+      byOp[op].c += v[op].ok; byOp[op].t += v[op].n; byOp[op].totalTime += v[op].t;
+    });
+  });
+
+  // Recompute tableStats from filtered dailyTable
+  const tableStats = {};
+  Object.values(dailyTable).forEach(day => {
+    Object.entries(day).forEach(([n,s]) => {
+      if (!tableStats[n]) tableStats[n] = { c:0, t:0, totalTime:0 };
+      tableStats[n].c += s.ok; tableStats[n].t += s.n; tableStats[n].totalTime += s.t;
+    });
+  });
+
+  // Filter sprint/CM history by timestamp
+  const startMs = new Date(startStr + 'T00:00:00').getTime();
+  const endMs   = new Date(endStr   + 'T23:59:59').getTime();
+  const sprintScores = (allStats.sprintScores || []).filter(s => s.timestamp >= startMs && s.timestamp <= endMs);
+  const cmHistory    = (allStats.cmHistory    || []).filter(s => s.timestamp >= startMs && s.timestamp <= endMs);
+
+  statsViewData = { byOp, tableStats, sprintScores, cmHistory, dailyOp, dailyTable, dailyZone, startStr, endStr };
+}
+
+function setStatsPeriod(p) {
+  statsTimePeriod = p;
+  statsTimeOffset = 0;
+  computeStatsViewData();
+  updateStatsPeriodUI();
+  renderStatsScreen();
+}
+
+function navStatsPeriod(delta) {
+  if (delta > 0 && statsTimeOffset >= 0) return;
+  statsTimeOffset += delta;
+  computeStatsViewData();
+  updateStatsPeriodUI();
+  renderStatsScreen();
+}
+
+function updateStatsPeriodUI() {
+  const navEl = document.getElementById('sp-nav');
+  if (!navEl) return;
+  ['all','week','month'].forEach(p => {
+    const btn = document.getElementById('sp-tab-' + p);
+    if (btn) btn.className = 'sp-tab' + (p === statsTimePeriod ? ' active' : '');
+  });
+  navEl.style.display = statsTimePeriod === 'all' ? 'none' : 'flex';
+  if (statsTimePeriod !== 'all') {
+    const bounds = getStatsPeriodBounds();
+    document.getElementById('sp-period-lbl').textContent = bounds.label;
+    const nextBtn = document.getElementById('sp-next');
+    if (nextBtn) nextBtn.disabled = statsTimeOffset >= 0;
+    const prevBtn = document.getElementById('sp-prev');
+    if (prevBtn) {
+      const allKeys = Object.keys(allStats.activityLog || {}).concat(Object.keys(allStats.dailyOp || {})).sort();
+      if (allKeys.length) {
+        const earliest = new Date(allKeys[0]); earliest.setHours(0,0,0,0);
+        const today    = new Date(); today.setHours(0,0,0,0);
+        let minOffset;
+        if (statsTimePeriod === 'week') {
+          minOffset = -Math.ceil((today - earliest) / (7*86400000)) - 1;
+        } else {
+          const yr = today.getFullYear() - earliest.getFullYear();
+          const mo = today.getMonth()    - earliest.getMonth();
+          minOffset = -(yr*12 + mo) - 1;
+        }
+        prevBtn.disabled = statsTimeOffset <= minOffset;
+      }
+    }
+  }
+  // Update section subtitle notes with period label
+  const noteLabel = statsTimePeriod === 'all' ? null : getStatsPeriodBounds().label;
+  const updateNote = (id, allTimeText) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = noteLabel ? `(${noteLabel})` : allTimeText;
+  };
+  updateNote('st-sprint-chart-note',  '(all time)');
+  updateNote('st-sprint-trend-note',  '(all sessions)');
+  updateNote('st-cm-history-note',    '(all sessions)');
+  renderStatsPeriodOverview();
+}
+
+function renderStatsPeriodOverview() {
+  const el = document.getElementById('sp-overview');
+  if (!el) return;
+  if (statsTimePeriod === 'all' || !statsViewData) { el.innerHTML = ''; return; }
+
+  const vd = statsViewData;
+  const totalQ   = Object.values(vd.byOp).reduce((s,o)=>s+o.t,0);
+  const totalC   = Object.values(vd.byOp).reduce((s,o)=>s+o.c,0);
+  const totalT   = Object.values(vd.byOp).reduce((s,o)=>s+o.totalTime,0);
+  const sessions = Object.values(vd.dailyOp || {}).filter(d => Object.values(d).some(v=>v.n>0)).length;
+  const avgSpeed = totalQ > 0 ? (totalT/totalQ).toFixed(1) : null;
+  const accuracy = totalQ > 0 ? Math.round(totalC/totalQ*100) : null;
+  const sCol     = avgSpeed && parseFloat(avgSpeed) <= 5 ? 'var(--green)' : 'var(--text)';
+  const aCol     = accuracy && accuracy >= 85 ? 'var(--green)' : 'var(--text)';
+
+  // Build day list for the period
+  const { startStr, endStr } = vd;
+  const days = [];
+  const cur  = new Date(startStr + 'T12:00:00');
+  const endD = new Date(endStr   + 'T12:00:00');
+  while (cur <= endD) {
+    const k    = cur.toISOString().slice(0,10);
+    const dayQ = Object.values(vd.dailyOp[k] || {}).reduce((s,v)=>s+(v.n||0),0);
+    days.push({ k, dayQ });
+    cur.setDate(cur.getDate()+1);
+  }
+
+  const maxQ    = Math.max(1, ...days.map(d=>d.dayQ));
+  const todayS  = new Date().toISOString().slice(0,10);
+  const W       = 260, H = 32;
+  const n       = days.length;
+  const bw      = Math.max(2, Math.floor((W - (n-1)*2) / n));
+  const gap     = n > 1 ? Math.max(1, (W - n*bw) / (n-1)) : 0;
+
+  const bars = days.map((d,i) => {
+    const bh   = Math.max(2, Math.round(d.dayQ / maxQ * H));
+    const x    = (i * (bw+gap)).toFixed(1);
+    const fill = d.k === todayS ? 'var(--accent)' : d.dayQ > 0 ? '#1E9E60' : 'var(--border)';
+    return `<rect x="${x}" y="${H-bh}" width="${bw}" height="${bh}" rx="2" fill="${fill}" opacity="0.85"/>`;
+  }).join('');
+
+  // Day labels (Mon–Sun for weekly, every 7th for monthly)
+  let xLabels = '';
+  if (n <= 7) {
+    const DAY = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+    xLabels = days.map((d,i) => {
+      const x = (i*(bw+gap)+bw/2).toFixed(1);
+      const dow = new Date(d.k+'T12:00:00').getDay();
+      return `<text x="${x}" y="${H+11}" text-anchor="middle" font-size="7" fill="var(--muted)" font-family="Raleway,sans-serif">${DAY[dow]}</text>`;
+    }).join('');
+  } else {
+    xLabels = days.filter((_,i)=>i===0||i===n-1||i%7===0).map((d,i2) => {
+      const i = days.indexOf(d);
+      const x = (i*(bw+gap)+bw/2).toFixed(1);
+      const dayNum = parseInt(d.k.split('-')[2]);
+      return `<text x="${x}" y="${H+11}" text-anchor="middle" font-size="7" fill="var(--muted)" font-family="Raleway,sans-serif">${dayNum}</text>`;
+    }).join('');
+  }
+
+  const svgH   = H + 14;
+  const totalW = (n*(bw+gap)-gap).toFixed(1);
+  const sprintN = vd.sprintScores.length;
+  const cmN     = vd.cmHistory.length;
+
+  el.innerHTML = `
+    <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px;text-align:center">
+        <div style="background:var(--border);border-radius:8px;padding:5px 2px">
+          <div style="font-size:16px;font-weight:900;color:var(--text)">${totalQ||'—'}</div>
+          <div style="font-size:8px;color:var(--muted)">questions</div>
+        </div>
+        <div style="background:var(--border);border-radius:8px;padding:5px 2px">
+          <div style="font-size:16px;font-weight:900;color:var(--text)">${sessions||'—'}</div>
+          <div style="font-size:8px;color:var(--muted)">active days</div>
+        </div>
+        <div style="background:var(--border);border-radius:8px;padding:5px 2px">
+          <div style="font-size:16px;font-weight:900;color:${sCol}">${avgSpeed ? avgSpeed+'s' : '—'}</div>
+          <div style="font-size:8px;color:var(--muted)">avg speed</div>
+        </div>
+        <div style="background:var(--border);border-radius:8px;padding:5px 2px">
+          <div style="font-size:16px;font-weight:900;color:${aCol}">${accuracy !== null ? accuracy+'%' : '—'}</div>
+          <div style="font-size:8px;color:var(--muted)">accuracy</div>
+        </div>
+      </div>
+      <svg viewBox="0 0 ${totalW} ${svgH}" style="width:100%;height:auto;overflow:visible" xmlns="http://www.w3.org/2000/svg">${bars}${xLabels}</svg>
+      ${sprintN||cmN ? `<div style="font-size:9px;color:var(--muted);text-align:center;margin-top:4px">${sprintN ? sprintN+' sprint'+(sprintN>1?'s':'') : ''}${sprintN&&cmN?' · ':''}${cmN ? cmN+' CM exam'+(cmN>1?'s':'') : ''} this period</div>` : ''}
+    </div>`;
+}
+
+// ── Performance Over Time (per operation trends) ──
+function renderOpTrends() {
+  const el = document.getElementById('st-op-trends');
+  if (!el) return;
+  const dOp = (statsViewData ? statsViewData.dailyOp : allStats.dailyOp) || {};
+  const AF_TARGET = { add:4, sub:5, mul:6, div:7 };
+  const OPS = [
+    { op:'add', icon:'➕', name:'Add', color:'#3d8bfd' },
+    { op:'sub', icon:'➖', name:'Sub', color:'#8b5cf6' },
+    { op:'mul', icon:'✖️',  name:'Mul', color:'#f97316' },
+    { op:'div', icon:'➗', name:'Div', color:'#06b6d4' },
+  ];
+
+  const tabHtml = `<div style="display:flex;gap:4px;margin-bottom:12px">
+    ${OPS.map(t => `<button onclick="setOpTrendTab('${t.op}')" style="flex:1;font-size:11px;font-weight:800;padding:5px 2px;border-radius:10px;border:none;cursor:pointer;background:${t.op===opTrendTab?t.color:'var(--border)'};color:${t.op===opTrendTab?'#fff':'var(--muted)'}">${t.icon} ${t.name}</button>`).join('')}
+  </div>`;
+
+  const op     = opTrendTab;
+  const target = AF_TARGET[op];
+  const meta   = OPS.find(o => o.op === op);
+
+  const datePts = Object.entries(dOp)
+    .filter(([, v]) => v[op] && v[op].n >= 2)
+    .sort(([a],[b]) => a.localeCompare(b))
+    .map(([date, v]) => ({
+      label: new Date(date+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}),
+      avg:   +(v[op].t / v[op].n).toFixed(2),
+      acc:   Math.round(v[op].ok / v[op].n * 100),
+      n:     v[op].n,
+    }));
+
+  if (datePts.length < 2) {
+    el.innerHTML = tabHtml + '<div class="st-empty">Answer ≥2 questions per session on 2 different days to see your curve.</div>';
+    return;
+  }
+
+  const n   = datePts.length;
+  const W   = 260, H = 58, PL = 22, PB = 14, CW = W - PL;
+  const pxI = i => (PL + (n === 1 ? CW/2 : i * CW / (n-1))).toFixed(1);
+
+  function makeSvg(pts, pyFn, linCol, dotColFn, targetVal, targetLabel, yLabels) {
+    const line = pts.map((p,i) => `${i===0?'M':'L'}${pxI(i)},${pyFn(p)}`).join(' ');
+    const dots = pts.map((p,i) => {
+      const isL = i===n-1;
+      return `<circle cx="${pxI(i)}" cy="${pyFn(p)}" r="${isL?3.5:2}" fill="${dotColFn(p)}" stroke="${isL?'var(--bg)':'none'}" stroke-width="${isL?1.5:0}"/>`;
+    }).join('');
+    const lastLbl = `<text x="${pxI(n-1)}" y="${(parseFloat(pyFn(pts[n-1]))-6).toFixed(1)}" text-anchor="${n>1&&pxI(n-1)>W-20?'end':'middle'}" font-size="9" font-weight="900" fill="var(--text)" font-family="Raleway,sans-serif">${targetLabel(pts[n-1])}</text>`;
+    const tY = pyFn({ avg: targetVal, acc: targetVal });
+    const tLine = `<line x1="${PL}" y1="${tY}" x2="${W}" y2="${tY}" stroke="var(--green)" stroke-dasharray="4,3" stroke-width="1.2" opacity="0.45"/>
+      <text x="${PL-2}" y="${tY}" text-anchor="end" dominant-baseline="middle" font-size="7" fill="var(--green)" font-family="Raleway,sans-serif" font-weight="700">${targetLabel({avg:targetVal,acc:targetVal})}</text>`;
+    const xLbls = [0, Math.floor((n-1)/2), n-1].filter((v,i,a)=>a.indexOf(v)===i).map(i =>
+      `<text x="${pxI(i)}" y="${H+PB-2}" text-anchor="${i===0?'start':i===n-1?'end':'middle'}" font-size="7" fill="var(--muted)" font-family="Raleway,sans-serif">${pts[i].label}</text>`
+    ).join('');
+    const yLns = (yLabels||[]).map(v =>
+      `<line x1="${PL}" y1="${pyFn({avg:v,acc:v})}" x2="${W}" y2="${pyFn({avg:v,acc:v})}" stroke="var(--border)" stroke-width="0.5"/>`
+    ).join('');
+    return `<svg viewBox="0 0 ${W} ${H+PB}" style="width:100%;height:auto;overflow:visible" xmlns="http://www.w3.org/2000/svg">
+      ${yLns}${tLine}<path d="${line}" stroke="${linCol}" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>${dots}${lastLbl}${xLbls}
+    </svg>`;
+  }
+
+  // Speed chart
+  const speeds = datePts.map(p=>p.avg);
+  const sMax   = Math.max(target*1.6, ...speeds);
+  const sMin   = Math.max(0, Math.min(...speeds)-0.5);
+  const sRange = sMax - sMin || 1;
+  const pySpeed = p => (H - (p.avg-sMin)/sRange*H*0.88 - H*0.06).toFixed(1);
+  const speedSvg = makeSvg(datePts, pySpeed, meta.color, p => p.avg<=target?'var(--green)':p.avg<=target*1.3?'#f59e0b':'var(--red)', target, p=>`${p.avg.toFixed(1)}s`, [sMin, target, sMax].map(v=>Math.round(v*10)/10));
+
+  // Accuracy chart
+  const accs  = datePts.map(p=>p.acc);
+  const aMax  = 100, aMin = Math.max(0, Math.min(...accs)-5);
+  const aRange = aMax - aMin || 1;
+  const pyAcc = p => (H - (p.acc-aMin)/aRange*H*0.88 - H*0.06).toFixed(1);
+  const accSvg = makeSvg(datePts, pyAcc, '#8b5cf6', p => p.acc>=88?'var(--green)':p.acc>=70?'#f59e0b':'var(--red)', 85, p=>`${p.acc}%`, [aMin, 85, 100].map(Math.round));
+
+  // Improvement summary
+  const h2 = Math.max(1, Math.floor(n/2));
+  const firstHalf = datePts.slice(0, h2), lastHalf = datePts.slice(-h2);
+  const fAvg = firstHalf.reduce((s,p)=>s+p.avg,0)/h2;
+  const lAvg = lastHalf.reduce((s,p)=>s+p.avg,0)/h2;
+  const fAcc = firstHalf.reduce((s,p)=>s+p.acc,0)/h2;
+  const lAcc = lastHalf.reduce((s,p)=>s+p.acc,0)/h2;
+  const sDelta = fAvg - lAvg, aDelta = lAcc - fAcc;
+  const sTxt = sDelta>0.3?`↑ ${sDelta.toFixed(1)}s faster`:sDelta<-0.3?`↓ ${Math.abs(sDelta).toFixed(1)}s slower`:'→ stable';
+  const aTxt = aDelta>2?`↑ +${aDelta.toFixed(0)}%`:aDelta<-2?`↓ ${aDelta.toFixed(0)}%`:'→ stable';
+  const sCol = sDelta>0.3?'var(--green)':sDelta<-0.3?'var(--red)':'var(--muted)';
+  const aCol = aDelta>2?'var(--green)':aDelta<-2?'var(--red)':'var(--muted)';
+  const lastPt = datePts[n-1];
+
+  el.innerHTML = tabHtml +
+    `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:12px;text-align:center">
+      <div style="background:var(--border);border-radius:8px;padding:5px 3px"><div style="font-size:15px;font-weight:900;color:${lastPt.avg<=target?'var(--green)':'var(--red)'}">${lastPt.avg.toFixed(1)}s</div><div style="font-size:8px;color:var(--muted)">last session</div></div>
+      <div style="background:var(--border);border-radius:8px;padding:5px 3px"><div style="font-size:15px;font-weight:900;color:var(--text)">${target}s</div><div style="font-size:8px;color:var(--muted)">AF target</div></div>
+      <div style="background:var(--border);border-radius:8px;padding:5px 3px"><div style="font-size:13px;font-weight:900;color:${sCol}">${sTxt}</div><div style="font-size:8px;color:var(--muted)">speed trend</div></div>
+      <div style="background:var(--border);border-radius:8px;padding:5px 3px"><div style="font-size:13px;font-weight:900;color:${aCol}">${aTxt}</div><div style="font-size:8px;color:var(--muted)">acc trend</div></div>
+    </div>
+    <div style="font-size:9.5px;font-weight:800;color:var(--muted);margin-bottom:3px">⏱ Speed per question (lower = faster · dashed = ${target}s target)</div>
+    ${speedSvg}
+    <div style="font-size:9.5px;font-weight:800;color:var(--muted);margin:8px 0 3px">🎯 Accuracy % (dashed = 85% target)</div>
+    ${accSvg}
+    <div style="font-size:9px;color:var(--muted);text-align:center;margin-top:4px">${n} day${n>1?'s':''} of data · ${datePts.reduce((s,p)=>s+p.n,0)} questions total</div>`;
+}
+
+// ── Times Table Deep Dive ──
+function renderTableDeepDive() {
+  const el = document.getElementById('st-table-deep');
+  if (!el) return;
+  const tStats = (statsViewData ? statsViewData.tableStats  : allStats.tableStats)  || {};
+  const dTbl   = (statsViewData ? statsViewData.dailyTable  : allStats.dailyTable)  || {};
+
+  const rows = [];
+  for (let n = 2; n <= 12; n++) {
+    const key = String(n);
+    const ov  = tStats[key];
+    if (!ov || ov.t < 3) { rows.push({ n, hasData:false }); continue; }
+    const avg = ov.totalTime / ov.t;
+    const acc = Math.round(ov.c / ov.t * 100);
+
+    // Trend: compare first-half vs second-half of daily data for this table
+    const dayPts = Object.entries(dTbl)
+      .filter(([,v]) => v[key] && v[key].n >= 2)
+      .sort(([a],[b]) => a.localeCompare(b));
+    let trend='→', tCol='var(--muted)', tDelta=0;
+    if (dayPts.length >= 4) {
+      const h = Math.floor(dayPts.length/2);
+      const fAvg = dayPts.slice(0,h).reduce((s,[,v])=>s+v[key].t/v[key].n,0)/h;
+      const lAvg = dayPts.slice(-h).reduce((s,[,v])=>s+v[key].t/v[key].n,0)/h;
+      tDelta = fAvg - lAvg; // positive = improved (got faster)
+      if (tDelta > 0.4) { trend='↑'; tCol='var(--green)'; }
+      else if (tDelta < -0.4) { trend='↓'; tCol='var(--red)'; }
+    }
+
+    // Sparkline: avg time per day for this table (last 10 days of data)
+    const spark = dayPts.slice(-10).map(([,v]) => v[key].t/v[key].n);
+
+    rows.push({ n, hasData:true, avg, acc, trend, tCol, tDelta, spark, nQ: ov.t });
+  }
+
+  const withData = rows.filter(r => r.hasData);
+  if (!withData.length) {
+    el.innerHTML = '<div class="st-empty">Answer ≥3 questions per table to unlock this section.</div>';
+    return;
+  }
+
+  const AF_TGT = 6;
+  const onTarget = withData.filter(r => r.avg <= AF_TGT).length;
+  const worst    = [...withData].sort((a,b) => b.avg-a.avg)[0];
+  const best     = [...withData].sort((a,b) => a.avg-b.avg)[0];
+  const mostImproved = withData.filter(r => r.tDelta > 0).sort((a,b) => b.tDelta-a.tDelta)[0];
+
+  const header = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px;text-align:center">
+    <div style="background:var(--border);border-radius:8px;padding:6px 4px"><div style="font-size:18px;font-weight:900;color:${onTarget===withData.length?'var(--green)':'var(--text)'}">${onTarget}/${withData.length}</div><div style="font-size:8.5px;color:var(--muted)">tables at target</div></div>
+    <div style="background:rgba(200,16,46,0.07);border-radius:8px;padding:6px 4px"><div style="font-size:18px;font-weight:900;color:var(--red)">×${worst.n}</div><div style="font-size:8.5px;color:var(--muted)">slowest · ${worst.avg.toFixed(1)}s</div></div>
+    <div style="background:rgba(30,158,96,0.07);border-radius:8px;padding:6px 4px"><div style="font-size:18px;font-weight:900;color:var(--green)">×${best.n}</div><div style="font-size:8.5px;color:var(--muted)">fastest · ${best.avg.toFixed(1)}s</div></div>
+  </div>
+  ${mostImproved ? `<div style="font-size:10px;color:var(--green);font-weight:700;background:rgba(30,158,96,0.08);padding:6px 10px;border-radius:8px;margin-bottom:10px">↑ Most improved: ×${mostImproved.n} table — ${mostImproved.tDelta.toFixed(1)}s faster than your early sessions</div>` : ''}
+  <div style="display:flex;font-size:9px;color:var(--muted);font-weight:700;padding:0 0 4px;border-bottom:1px solid var(--border);gap:6px">
+    <span style="width:30px">Table</span>
+    <span style="flex:1">Speed readiness</span>
+    <span style="width:32px;text-align:right">Time</span>
+    <span style="width:28px;text-align:right">Acc</span>
+    <span style="width:28px;text-align:center">Trend</span>
+    <span style="width:44px;text-align:center">History</span>
+  </div>`;
+
+  const tableRows = rows.map(r => {
+    if (!r.hasData) {
+      return `<div style="display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid var(--border);opacity:0.3">
+        <span style="width:30px;font-size:12px;font-weight:900;color:var(--muted)">×${r.n}</span>
+        <span style="flex:1;font-size:9px;color:var(--muted)">no data</span>
+      </div>`;
+    }
+    const col  = r.avg<=AF_TGT?'var(--green)':r.avg<=AF_TGT*1.3?'#f59e0b':'var(--red)';
+    const aCol = r.acc>=88?'var(--green)':r.acc>=70?'#f59e0b':'var(--red)';
+    const pct  = Math.min(100, Math.round(AF_TGT/r.avg*100));
+    // Mini sparkline SVG (30×14)
+    const sp = r.spark;
+    let sparkSvg = '';
+    if (sp.length >= 2) {
+      const spMax = Math.max(...sp)*1.1, spMin = Math.max(0,Math.min(...sp)*0.9);
+      const spR = spMax-spMin||1;
+      const spW = 44, spH = 14;
+      const spLine = sp.map((v,i)=>`${i===0?'M':'L'}${(i/(sp.length-1)*spW).toFixed(1)},${(spH-(v-spMin)/spR*spH*0.9).toFixed(1)}`).join(' ');
+      const spCol = sp[sp.length-1] <= AF_TGT ? 'var(--green)' : '#f59e0b';
+      sparkSvg = `<svg viewBox="0 0 ${spW} ${spH}" style="width:44px;height:14px;overflow:visible" xmlns="http://www.w3.org/2000/svg"><path d="${spLine}" stroke="${spCol}" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>`;
+    }
+
+    return `<div style="display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--border)">
+      <span style="width:30px;font-size:13px;font-weight:900;color:var(--text)">×${r.n}</span>
+      <div style="flex:1;background:var(--border);border-radius:20px;height:8px;overflow:hidden">
+        <div style="height:100%;width:${pct}%;background:${col};border-radius:20px"></div>
+      </div>
+      <span style="width:32px;text-align:right;font-size:11px;font-weight:800;color:${col}">${r.avg.toFixed(1)}s</span>
+      <span style="width:28px;text-align:right;font-size:10px;font-weight:700;color:${aCol}">${r.acc}%</span>
+      <span style="width:28px;text-align:center;font-size:13px;font-weight:900;color:${r.tCol}">${r.trend}</span>
+      <div style="width:44px">${sparkSvg}</div>
+    </div>`;
+  });
+
+  el.innerHTML = header + tableRows.join('')
+    + `<div style="font-size:9px;color:var(--muted);text-align:center;margin-top:8px">Bar = speed readiness toward ${AF_TGT}s target · History = last 10 sessions for that table</div>`;
+}
+
+// ── Add & Sub Difficulty Zones ──
+function renderAddSubZones() {
+  const el = document.getElementById('st-addsubzones');
+  if (!el) return;
+  const dZone = (statsViewData ? statsViewData.dailyZone : allStats.dailyZone) || {};
+
+  // Aggregate all days
+  const agg = {};
+  Object.values(dZone).forEach(day => {
+    Object.entries(day).forEach(([k,v]) => {
+      if (!agg[k]) agg[k] = { n:0, ok:0, t:0 };
+      agg[k].n += v.n; agg[k].ok += v.ok; agg[k].t += v.t;
+    });
+  });
+
+  const ZONES = {
+    a11: { label:'Single + Single', desc:'e.g. 7 + 8', target:3 },
+    a21: { label:'Two-digit + Single', desc:'e.g. 34 + 7', target:4 },
+    a12: { label:'Single + Two-digit', desc:'e.g. 6 + 47', target:4 },
+    a22: { label:'Two-digit + Two-digit', desc:'e.g. 34 + 28', target:5 },
+    a31: { label:'Three-digit + Single', desc:'e.g. 142 + 7', target:5 },
+    a32: { label:'Three-digit + Two-digit', desc:'e.g. 142 + 38', target:6 },
+    s11: { label:'Single − Single', desc:'e.g. 9 − 4', target:3 },
+    s21: { label:'Two-digit − Single', desc:'e.g. 47 − 8', target:4 },
+    s12: { label:'Two-digit − (borrow)', desc:'e.g. 43 − 27', target:4 },
+    s22: { label:'Two-digit − Two-digit', desc:'e.g. 67 − 23', target:5 },
+    s31: { label:'Three-digit − Single', desc:'e.g. 134 − 9', target:5 },
+    s32: { label:'Three-digit − Two-digit', desc:'e.g. 134 − 28', target:6 },
+  };
+
+  const zones = Object.entries(ZONES).map(([k, meta]) => {
+    const d = agg[k];
+    if (!d || d.n < 3) return null;
+    return { k, ...meta, n:d.n, avg:d.t/d.n, acc:Math.round(d.ok/d.n*100) };
+  }).filter(Boolean);
+
+  if (!zones.length) {
+    el.innerHTML = '<div class="st-empty">Answer ≥3 questions in each zone to unlock this breakdown.</div>';
+    return;
+  }
+
+  const addZones = zones.filter(z => z.k[0]==='a');
+  const subZones = zones.filter(z => z.k[0]==='s');
+
+  const struggling = zones.filter(z => z.avg > z.target*1.25 || z.acc < 75)
+    .sort((a,b) => (b.avg/b.target - a.avg/a.target));
+
+  function renderZone(z) {
+    const isStruggle = z.avg > z.target*1.25 || z.acc < 75;
+    const col  = z.avg<=z.target?'var(--green)':z.avg<=z.target*1.25?'#f59e0b':'var(--red)';
+    const aCol = z.acc>=88?'var(--green)':z.acc>=72?'#f59e0b':'var(--red)';
+    const pct  = Math.min(100, Math.round(z.target/z.avg*100));
+    const overMsg = z.avg > z.target ? `${(z.avg-z.target).toFixed(1)}s over target` : `${(z.target-z.avg).toFixed(1)}s under target`;
+    return `<div style="padding:8px 0;border-bottom:1px solid var(--border)${isStruggle?';border-left:3px solid var(--red);padding-left:8px;margin-left:-8px':''}">
+      <div style="display:flex;justify-content:space-between;margin-bottom:2px">
+        <span style="font-size:11px;font-weight:800;color:var(--text)">${z.label}${isStruggle?' ⚠️':''}</span>
+        <span style="font-size:9px;color:var(--muted)">${z.n}q</span>
+      </div>
+      <div style="font-size:9px;color:var(--muted);margin-bottom:5px">${z.desc} · target &lt;${z.target}s</div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="flex:1;background:var(--border);border-radius:20px;height:9px;overflow:hidden">
+          <div style="height:100%;width:${pct}%;background:${col};border-radius:20px"></div>
+        </div>
+        <span style="font-size:11px;font-weight:800;color:${col};white-space:nowrap">${z.avg.toFixed(1)}s</span>
+        <span style="font-size:10px;font-weight:700;color:${aCol};white-space:nowrap">${z.acc}%</span>
+      </div>
+      <div style="font-size:9px;color:${col};margin-top:3px;font-weight:600">${overMsg}${isStruggle?` · drill this zone in Practice mode`:''}</div>
+    </div>`;
+  }
+
+  const priorityHtml = struggling.length
+    ? `<div style="background:rgba(200,16,46,0.06);border-radius:8px;padding:8px 10px;margin-bottom:12px">
+        <div style="font-size:11px;font-weight:900;color:var(--red);margin-bottom:4px">⚠️ Priority zones to work on:</div>
+        ${struggling.map(z => `<div style="font-size:10px;font-weight:700;color:var(--text);margin-bottom:2px">• ${z.label}: ${z.avg.toFixed(1)}s avg (target ${z.target}s) · ${z.acc}% accuracy</div>`).join('')}
+      </div>`
+    : `<div style="background:rgba(30,158,96,0.07);border-radius:8px;padding:8px 10px;margin-bottom:12px;font-size:10px;font-weight:700;color:var(--green)">✅ All zones on track — keep pushing speed under pressure!</div>`;
+
+  const addHtml = addZones.length
+    ? `<div style="font-size:11px;font-weight:900;color:var(--text);margin:8px 0 4px">➕ Addition</div>${addZones.map(renderZone).join('')}` : '';
+  const subHtml = subZones.length
+    ? `<div style="font-size:11px;font-weight:900;color:var(--text);margin:10px 0 4px">➖ Subtraction</div>${subZones.map(renderZone).join('')}` : '';
+
+  el.innerHTML = priorityHtml + addHtml + subHtml
+    + `<div style="font-size:9px;color:var(--muted);text-align:center;margin-top:8px">⚠️ = needs focus · bar = speed readiness · % = accuracy</div>`;
+}
+
+// ── Race to AF Target ──
+function renderRaceToTarget() {
+  const el = document.getElementById('st-race-target');
+  if (!el) return;
+  const AF_TARGET = { add:4, sub:5, mul:6, div:7 };
+  const OP_META = [
+    { op:'add', icon:'➕', name:'Addition',       color:'#3d8bfd' },
+    { op:'sub', icon:'➖', name:'Subtraction',    color:'#8b5cf6' },
+    { op:'mul', icon:'✖️',  name:'Multiplication', color:'#f97316' },
+    { op:'div', icon:'➗', name:'Division',       color:'#06b6d4' },
+  ];
+  const vByOp = statsViewData ? statsViewData.byOp : allStats.byOp;
+
+  const rows = OP_META.map(({ op, icon, name, color }) => {
+    const o = vByOp[op];
+    if (!o || o.t < 5) return null;
+    const avg    = o.totalTime / o.t;
+    const target = AF_TARGET[op];
+    // Scale: target at ~70% of bar, so user can see both under and over clearly
+    const scale  = target * 1.45;
+    const targetPct = Math.round(target / scale * 100);
+    const yourPct   = Math.min(100, Math.round(avg / scale * 100));
+    const over      = avg - target;
+    const readyPct  = Math.min(100, Math.round(target / avg * 100));
+
+    let fillColor, badgeColor, badgeBg, statusMsg;
+    if (avg <= target) {
+      fillColor = 'var(--green)'; badgeColor = 'var(--green)'; badgeBg = 'rgba(30,158,96,0.12)';
+      statusMsg = `✅ ${(target - avg).toFixed(1)}s under target`;
+    } else if (avg <= target * 1.3) {
+      fillColor = '#f59e0b'; badgeColor = '#f59e0b'; badgeBg = 'rgba(245,158,11,0.12)';
+      statusMsg = `⚡ ${over.toFixed(1)}s over · ${readyPct}% speed readiness`;
+    } else {
+      fillColor = 'var(--red)'; badgeColor = 'var(--red)'; badgeBg = 'rgba(200,16,46,0.1)';
+      statusMsg = `🔴 ${over.toFixed(1)}s over · ${readyPct}% speed readiness`;
+    }
+
+    return `<div class="rtt-row">
+      <div class="rtt-header">
+        <span class="rtt-name">${icon} ${name} <span style="font-size:10px;color:var(--muted);font-weight:600">(${o.t}q)</span></span>
+        <span class="rtt-badge" style="color:${badgeColor};background:${badgeBg}">${avg.toFixed(1)}s avg · target ${target}s</span>
+      </div>
+      <div class="rtt-track">
+        <div class="rtt-fill" style="width:${yourPct}%;background:${fillColor}"></div>
+        <div class="rtt-pin" style="left:${targetPct}%"></div>
+      </div>
+      <div class="rtt-caption">
+        <span style="color:${fillColor};font-weight:800">${statusMsg}</span>
+        <span>🏁 ${target}s target</span>
+      </div>
+    </div>`;
+  }).filter(Boolean);
+
+  if (!rows.length) {
+    el.innerHTML = '<div class="st-empty">Answer ≥5 questions per operation to unlock your speed comparison.</div>';
+    return;
+  }
+
+  // Overall summary sentence
+  const allOps = OP_META.map(m => {
+    const o = vByOp[m.op];
+    if (!o || o.t < 5) return null;
+    return { name: m.name, avg: o.totalTime/o.t, target: AF_TARGET[m.op] };
+  }).filter(Boolean);
+  const onTarget = allOps.filter(d => d.avg <= d.target).length;
+  const totalOps = allOps.length;
+  const summaryColor = onTarget === totalOps ? 'var(--green)' : onTarget >= totalOps/2 ? '#f59e0b' : 'var(--red)';
+  const summaryTxt = onTarget === totalOps
+    ? `🎯 All ${totalOps} operations are at or under AF target speed!`
+    : `${onTarget}/${totalOps} operations at AF target · focus on the red/amber bars`;
+
+  el.innerHTML = `<div style="font-size:11px;font-weight:800;color:${summaryColor};background:${summaryColor === 'var(--green)' ? 'rgba(30,158,96,0.1)' : 'rgba(245,158,11,0.08)'};padding:6px 10px;border-radius:8px;margin-bottom:14px">${summaryTxt}</div>`
+    + rows.join('');
+}
+
+// ── Sprint Score Trend ──
+function renderSprintTrend() {
+  const el = document.getElementById('st-sprint-trend');
+  if (!el) return;
+  const scores = (statsViewData ? statsViewData.sprintScores : null) || allStats.sprintScores;
+  if (scores.length < 2) {
+    el.innerHTML = '<div class="st-empty">Complete ≥2 sprints to see your trend.</div>';
+    return;
+  }
+
+  const pts = [...scores].reverse(); // oldest → newest, all time
+  const n   = pts.length;
+  const W = 260, H = 72, PL = 28, PB = 18;
+  const CW = W - PL;
+
+  // Two data series: score and accuracy
+  const maxScore = Math.max(30, ...pts.map(p => p.score));
+  const px = i => (PL + (n === 1 ? CW/2 : i * CW / (n-1))).toFixed(1);
+  const pyScore = v => (H - v/maxScore * H * 0.88 - H * 0.06).toFixed(1);
+
+  // Target: 25 correct in sprint = solid AF pace
+  const SCORE_TARGET = 25;
+  const targetY = pyScore(SCORE_TARGET);
+
+  // Score line (blue)
+  const scoreLine = pts.map((p,i) => `${i===0?'M':'L'}${px(i)},${pyScore(p.score)}`).join(' ');
+  const scoreDots = pts.map((p,i) => {
+    const isLast = i === n-1;
+    const col = p.score >= SCORE_TARGET ? 'var(--green)' : p.score >= 18 ? '#f59e0b' : 'var(--red)';
+    return `<circle cx="${px(i)}" cy="${pyScore(p.score)}" r="${isLast?4:2.5}" fill="${col}" stroke="var(--bg)" stroke-width="${isLast?1.5:0}"/>`;
+  }).join('');
+  const lastScore = pts[n-1];
+  const lastLbl = `<text x="${px(n-1)}" y="${(parseFloat(pyScore(lastScore.score))-6).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="900" fill="var(--text)" font-family="Raleway,sans-serif">${lastScore.score}</text>`;
+
+  // Accuracy line (purple, secondary axis — scale 0-100% mapped to same H)
+  const pyAcc = v => (H - v/100 * H * 0.88 - H * 0.06).toFixed(1);
+  const accLine = pts.map((p,i) => `${i===0?'M':'L'}${px(i)},${pyAcc(p.accuracy)}`).join(' ');
+
+  // X labels
+  const skip = n <= 5 ? 1 : 2;
+  const xLabels = pts.map((p,i) => {
+    if (i % skip !== 0 && i !== n-1) return '';
+    return `<text x="${px(i)}" y="${H+PB-2}" text-anchor="${i===0?'start':i===n-1?'end':'middle'}" font-size="7" fill="var(--muted)" font-family="Raleway,sans-serif">${p.date}</text>`;
+  }).join('');
+
+  // Y axis ticks
+  const yTicks = [0, Math.round(maxScore/2), maxScore].map(v =>
+    `<text x="${PL-3}" y="${pyScore(v)}" text-anchor="end" dominant-baseline="middle" font-size="7" fill="var(--muted)" font-family="Raleway,sans-serif">${v}</text>
+     <line x1="${PL}" y1="${pyScore(v)}" x2="${W}" y2="${pyScore(v)}" stroke="var(--border)" stroke-width="0.5"/>`
+  ).join('');
+
+  // Trend text
+  const first3avg = pts.slice(0,3).reduce((s,p) => s+p.score, 0) / Math.min(3,n);
+  const last3avg  = pts.slice(-3).reduce((s,p) => s+p.score, 0) / Math.min(3,n);
+  const delta = last3avg - first3avg;
+  const trendTxt = Math.abs(delta) < 1 ? 'Stable' : delta > 0 ? `↑ +${delta.toFixed(1)} vs earlier sessions` : `↓ ${delta.toFixed(1)} vs earlier sessions`;
+  const trendCol = delta > 1 ? 'var(--green)' : delta < -1 ? 'var(--red)' : 'var(--muted)';
+
+  el.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div style="display:flex;gap:12px;font-size:9px;color:var(--muted)">
+        <span><span style="display:inline-block;width:20px;height:3px;background:#3d8bfd;border-radius:2px;vertical-align:middle;margin-right:4px"></span>Score</span>
+        <span><span style="display:inline-block;width:20px;height:2px;background:#8b5cf6;border-radius:2px;vertical-align:middle;margin-right:4px;opacity:0.6"></span>Accuracy %</span>
+        <span><span style="display:inline-block;width:20px;border-top:2px dashed var(--green);vertical-align:middle;margin-right:4px"></span>Target (${SCORE_TARGET})</span>
+      </div>
+      <span style="font-size:10px;font-weight:800;color:${trendCol}">${trendTxt}</span>
+    </div>
+    <svg viewBox="0 0 ${W} ${H+PB}" style="width:100%;height:auto;overflow:visible" xmlns="http://www.w3.org/2000/svg">
+      ${yTicks}
+      <line x1="${PL}" y1="${targetY}" x2="${W}" y2="${targetY}" stroke="var(--green)" stroke-dasharray="5,3" stroke-width="1.3" opacity="0.5"/>
+      <path d="${accLine}" stroke="#8b5cf6" stroke-width="1.5" fill="none" stroke-dasharray="4,2" opacity="0.55" stroke-linejoin="round"/>
+      <path d="${scoreLine}" stroke="#3d8bfd" stroke-width="2.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+      ${scoreDots}${lastLbl}${xLabels}
+    </svg>`;
+}
+
+// ── Daily Activity Chart ──
+function renderActivityChart() {
+  const chartEl    = document.getElementById('st-activity-chart');
+  const summaryEl  = document.getElementById('st-activity-summary');
+  const goalEl     = document.getElementById('st-goal-progress');
+  const log        = allStats.activityLog || {};
+
+  // ── Goal: fully ready by Aug 20 ──
+  const GOAL_DATE    = new Date('2026-08-20T00:00:00');
+  const SESSION_GOAL = 150;                              // total sessions = full readiness
+  const today = new Date(); today.setHours(0,0,0,0);
+  const msLeft   = GOAL_DATE - today;
+  const daysLeft = Math.max(1, Math.ceil(msLeft / 86400000));
+  const totalDone = Object.values(log).reduce((s, v) => s + v, 0);
+  const remaining = Math.max(0, SESSION_GOAL - totalDone);
+  const TARGET    = msLeft <= 0 ? 0 : Math.max(1, Math.ceil(remaining / daysLeft));
+  const pctDone   = Math.min(100, Math.round(totalDone / SESSION_GOAL * 100));
+  const onTrack   = TARGET <= 3;
+  const goalColor = msLeft <= 0 ? 'var(--green)' : onTrack ? 'var(--green)' : TARGET <= 5 ? '#f59e0b' : 'var(--red)';
+  const goalMsg   = msLeft <= 0
+    ? (totalDone >= SESSION_GOAL ? '🎉 Goal reached — test ready!' : `Test date passed · ${totalDone}/${SESSION_GOAL} sessions done`)
+    : (remaining === 0 ? '🎉 Goal reached early!' : `${TARGET}/day to be ready by Aug 20`);
+
+  goalEl.innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;text-align:center">
+      <div style="background:var(--border);border-radius:8px;padding:7px 4px">
+        <div style="font-size:20px;font-weight:900;color:${goalColor}">${daysLeft}</div>
+        <div style="font-size:9px;color:var(--muted)">days to Aug 20</div>
+      </div>
+      <div style="background:var(--border);border-radius:8px;padding:7px 4px">
+        <div style="font-size:20px;font-weight:900;color:var(--text)">${totalDone}<span style="font-size:11px;color:var(--muted)">/${SESSION_GOAL}</span></div>
+        <div style="font-size:9px;color:var(--muted)">sessions done</div>
+      </div>
+      <div style="background:var(--border);border-radius:8px;padding:7px 4px">
+        <div style="font-size:20px;font-weight:900;color:${goalColor}">${TARGET}</div>
+        <div style="font-size:9px;color:var(--muted)">sessions/day needed</div>
+      </div>
+    </div>
+    <div style="background:var(--border);border-radius:20px;overflow:hidden;height:7px;margin-bottom:5px">
+      <div style="height:100%;width:${pctDone}%;background:${goalColor};border-radius:20px;transition:width .4s"></div>
+    </div>
+    <div style="font-size:10px;color:${goalColor};font-weight:800;text-align:center">${goalMsg}</div>`;
+
+  if (activityView === 'month') {
+    // ── Monthly calendar heatmap ──
+    const ref = new Date(today.getFullYear(), today.getMonth() + activityCalOffset, 1);
+    const year = ref.getFullYear(), month = ref.getMonth();
+    const daysInMonth = new Date(year, month+1, 0).getDate();
+    const startDow = (new Date(year, month, 1).getDay() + 6) % 7; // Mon=0
+    const monthName = ref.toLocaleString('en-GB', { month:'long', year:'numeric' });
+    // Find earliest activity date to know how far back we can go
+    const allKeys = Object.keys(allStats.activityLog || {}).sort();
+    const earliestKey = allKeys[0];
+    const earliestDate = earliestKey ? new Date(earliestKey) : today;
+    const minOffset = -Math.ceil((today - new Date(earliestDate.getFullYear(), earliestDate.getMonth(), 1)) / (30.44*86400000));
+    const canGoPrev = activityCalOffset > minOffset;
+    const canGoNext = activityCalOffset < 0;
+
+    const CW = 33, CH = 30, CG = 4;
+    const W = 7*(CW+CG) - CG;
+    const DOW_HDR = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    const headers = DOW_HDR.map((d,i) =>
+      `<text x="${(i*(CW+CG)+CW/2).toFixed(1)}" y="12" text-anchor="middle" font-size="7.5" font-weight="700" fill="var(--muted)" font-family="Raleway,sans-serif">${d}</text>`
+    ).join('');
+
+    const slots = Math.ceil((startDow + daysInMonth) / 7) * 7;
+    const cells = [];
+    for (let i = 0; i < slots; i++) {
+      const dayNum = i - startDow + 1;
+      const col = i % 7, row = Math.floor(i / 7);
+      const cx = col * (CW+CG), cy = row * (CH+CG) + 18;
+
+      if (dayNum < 1 || dayNum > daysInMonth) {
+        cells.push(`<rect x="${cx}" y="${cy}" width="${CW}" height="${CH}" rx="4" fill="var(--border)" opacity="0.15"/>`);
+        continue;
+      }
+      const key = `${year}-${String(month+1).padStart(2,'0')}-${String(dayNum).padStart(2,'0')}`;
+      const count = log[key] || 0;
+      const cellDate = new Date(year, month, dayNum);
+      const isToday = cellDate.getTime() === today.getTime();
+      const isFuture = cellDate > today;
+      let bg = isFuture ? 'var(--border)' : count === 0 ? 'var(--border)' : count >= TARGET ? 'rgba(30,158,96,0.65)' : 'rgba(245,158,11,0.55)';
+      const stroke = isToday ? `stroke="var(--accent)" stroke-width="2"` : '';
+      const numCol = isToday ? 'var(--accent)' : (count > 0 && !isFuture) ? 'var(--text)' : 'var(--muted)';
+      const countBadge = count > 0 && !isFuture
+        ? `<text x="${(cx+CW-3).toFixed(1)}" y="${(cy+CH-4).toFixed(1)}" text-anchor="end" font-size="8.5" fill="${count >= TARGET ? 'var(--green)' : '#f59e0b'}" font-family="Raleway,sans-serif" font-weight="900">${count}</text>` : '';
+      cells.push(`<rect x="${cx}" y="${cy}" width="${CW}" height="${CH}" rx="4" fill="${bg}" ${stroke} opacity="${isFuture?0.35:1}"/>
+        <text x="${(cx+4).toFixed(1)}" y="${(cy+12).toFixed(1)}" font-size="9" fill="${numCol}" font-family="Raleway,sans-serif" font-weight="${isToday?'900':'600'}">${dayNum}</text>
+        ${countBadge}`);
+    }
+
+    const rows = Math.ceil((startDow + daysInMonth) / 7);
+    const SH = rows*(CH+CG) + 18;
+    const monthPrefix = `${year}-${String(month+1).padStart(2,'0')}`;
+    const monthTotal = Object.entries(log).filter(([k]) => k.startsWith(monthPrefix)).reduce((s,[,v])=>s+v, 0);
+    const activeDaysMonth = Object.entries(log).filter(([k,v]) => k.startsWith(monthPrefix) && v>0).length;
+    const isCurrentMonth = activityCalOffset === 0;
+
+    chartEl.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <button onclick="navActivityMonth(-1)" style="background:var(--border);border:none;color:${canGoPrev?'var(--text)':'var(--border)'};font-size:16px;cursor:${canGoPrev?'pointer':'default'};padding:2px 10px;border-radius:8px;font-weight:900" ${canGoPrev?'':'disabled'}>‹</button>
+        <span style="font-size:12px;font-weight:800;color:var(--text)">${monthName}</span>
+        <button onclick="navActivityMonth(1)" style="background:var(--border);border:none;color:${canGoNext?'var(--text)':'var(--border)'};font-size:16px;cursor:${canGoNext?'pointer':'default'};padding:2px 10px;border-radius:8px;font-weight:900" ${canGoNext?'':'disabled'}>›</button>
+      </div>
+      <svg viewBox="0 0 ${W} ${SH}" style="width:100%;height:auto" xmlns="http://www.w3.org/2000/svg">
+        ${headers}${cells.join('')}
+      </svg>
+      <div style="display:flex;gap:10px;font-size:9px;color:var(--muted);margin-top:8px;justify-content:center;flex-wrap:wrap">
+        <span><span style="display:inline-block;width:11px;height:11px;border-radius:2px;background:rgba(30,158,96,0.65);vertical-align:middle;margin-right:3px"></span>≥${TARGET}/day</span>
+        <span><span style="display:inline-block;width:11px;height:11px;border-radius:2px;background:rgba(245,158,11,0.55);vertical-align:middle;margin-right:3px"></span>1 session</span>
+        <span><span style="display:inline-block;width:11px;height:11px;border-radius:2px;background:var(--border);vertical-align:middle;margin-right:3px"></span>no training</span>
+      </div>`;
+
+    summaryEl.innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;margin-top:10px">
+      <div style="background:var(--border);border-radius:8px;padding:6px 4px">
+        <div style="font-size:16px;font-weight:900;color:var(--text)">${monthTotal}</div>
+        <div style="font-size:9px;color:var(--muted)">sessions this month</div>
+      </div>
+      <div style="background:var(--border);border-radius:8px;padding:6px 4px">
+        <div style="font-size:16px;font-weight:900;color:var(--text)">${activeDaysMonth}</div>
+        <div style="font-size:9px;color:var(--muted)">active days</div>
+      </div>
+      <div style="background:var(--border);border-radius:8px;padding:6px 4px">
+        <div style="font-size:16px;font-weight:900;color:${monthTotal >= TARGET*(isCurrentMonth?today.getDate():daysInMonth) ? 'var(--green)' : 'var(--red)'}">${(monthTotal / Math.max(1, isCurrentMonth ? today.getDate() : daysInMonth)).toFixed(1)}</div>
+        <div style="font-size:9px;color:var(--muted)">avg/day</div>
+      </div>
+    </div>`;
+
+  } else {
+    // ── 14-day bar chart ──
+    const days = [];
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      const key = d.toISOString().slice(0, 10);
+      const dow = ['Su','Mo','Tu','We','Th','Fr','Sa'][d.getDay()];
+      days.push({ key, dow, count: log[key] || 0, isToday: i === 0 });
+    }
+
+    const maxCount = Math.max(TARGET + 1, ...days.map(d => d.count));
+    const W = 270, H = 68, PB = 18, bw = 14, gap = (W - days.length * bw) / (days.length - 1);
+
+    const bars = days.map((d, i) => {
+      const x = i * (bw + gap);
+      const bh = d.count > 0 ? Math.max(4, Math.round(d.count / maxCount * H)) : 3;
+      const y = H - bh;
+      const fill = d.count >= TARGET ? 'var(--green)' : d.count > 0 ? '#f59e0b' : 'var(--border)';
+      const bold = d.isToday ? 'font-weight="800"' : 'font-weight="600"';
+      const labelCol = d.isToday ? 'var(--text)' : 'var(--muted)';
+      const countLabel = d.count > 0
+        ? `<text x="${(x+bw/2).toFixed(1)}" y="${(y-3).toFixed(1)}" text-anchor="middle" font-size="7.5" fill="${fill}" font-family="Raleway,sans-serif" font-weight="800">${d.count}</text>` : '';
+      return `<rect x="${x.toFixed(1)}" y="${y}" width="${bw}" height="${bh}" rx="2.5" fill="${fill}" opacity="0.9"/>
+        ${countLabel}
+        <text x="${(x+bw/2).toFixed(1)}" y="${H+PB-3}" text-anchor="middle" font-size="8" fill="${labelCol}" font-family="Raleway,sans-serif" ${bold}>${d.dow}</text>`;
+    }).join('');
+
+    const targetY = H - Math.round(Math.min(TARGET, maxCount) / maxCount * H);
+    const tLine = TARGET > 0
+      ? `<line x1="0" y1="${targetY}" x2="${W}" y2="${targetY}" stroke="${goalColor}" stroke-dasharray="5,3" stroke-width="1.5" opacity="0.65"/>
+         <text x="${W}" y="${(targetY-3).toFixed(1)}" text-anchor="end" font-size="7.5" fill="${goalColor}" font-family="Raleway,sans-serif" font-weight="800" opacity="0.9">${TARGET}/day</text>`
+      : '';
+
+    chartEl.innerHTML = `<svg viewBox="0 0 ${W} ${H+PB}" style="width:100%;height:auto;overflow:visible;margin-top:10px" xmlns="http://www.w3.org/2000/svg">
+      ${tLine}${bars}
+    </svg>`;
+
+    const thisWeek   = days.slice(7).reduce((s, d) => s + d.count, 0);
+    const lastWeek   = days.slice(0, 7).reduce((s, d) => s + d.count, 0);
+    const activeDays = days.filter(d => d.count > 0).length;
+    const trend = thisWeek > lastWeek ? '↑ more' : thisWeek < lastWeek ? '↓ less' : '→ same';
+    const trendColor = thisWeek > lastWeek ? 'var(--green)' : thisWeek < lastWeek ? 'var(--red)' : 'var(--muted)';
+
+    summaryEl.innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;margin-top:8px">
+      <div style="background:var(--border);border-radius:8px;padding:6px 4px">
+        <div style="font-size:16px;font-weight:900;color:var(--text)">${thisWeek}</div>
+        <div style="font-size:9px;color:var(--muted)">sessions this week</div>
+      </div>
+      <div style="background:var(--border);border-radius:8px;padding:6px 4px">
+        <div style="font-size:16px;font-weight:900;color:${trendColor}">${trend}</div>
+        <div style="font-size:9px;color:var(--muted)">vs last week</div>
+      </div>
+      <div style="background:var(--border);border-radius:8px;padding:6px 4px">
+        <div style="font-size:16px;font-weight:900;color:var(--text)">${activeDays}/14</div>
+        <div style="font-size:9px;color:var(--muted)">days active</div>
+      </div>
+    </div>`;
+  }
+}
+
+// ══════════════════════════════════
+//  NUMPAD (touchstart — no 300ms delay)
+// ══════════════════════════════════
+(function buildNumpad() {
+  const pad = document.getElementById('numpad');
+  const keys = [
+    {label:'7',action:()=>pressNum('7')},{label:'8',action:()=>pressNum('8')},{label:'9',action:()=>pressNum('9')},
+    {label:'4',action:()=>pressNum('4')},{label:'5',action:()=>pressNum('5')},{label:'6',action:()=>pressNum('6')},
+    {label:'1',action:()=>pressNum('1')},{label:'2',action:()=>pressNum('2')},{label:'3',action:()=>pressNum('3')},
+    {label:'⌫',action:()=>clearAnswer(),cls:'delete'},
+    {label:'0',action:()=>pressNum('0')},
+    {label:'✓',action:()=>submitAnswer(),cls:'submit'},
+  ];
+  keys.forEach(k => {
+    const btn = document.createElement('button');
+    btn.className = 'num-btn' + (k.cls?' '+k.cls:'');
+    btn.textContent = k.label; btn.type = 'button';
+    let tf = false;
+    btn.addEventListener('touchstart', e => {
+      e.preventDefault(); tf = true; k.action();
+      btn.style.background = k.cls==='submit' ? '#0040a0' : 'var(--blue-light)';
+      setTimeout(() => btn.style.background = '', 140);
+    }, {passive:false});
+    btn.addEventListener('click', () => { if(tf){tf=false;return;} k.action(); });
+    pad.appendChild(btn);
+  });
+
+})();
+
+// ══════════════════════════════════
+//  KEYBOARD (desktop)
+// ══════════════════════════════════
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('screen-quiz').classList.contains('active')) return;
+  if (session.awaitingSwipe) {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') {
+      session.swipeCallback && session.swipeCallback();
+    }
+    return;
+  }
+  if (e.key>='0'&&e.key<='9') pressNum(e.key);
+  else if (e.key==='Backspace') clearAnswer();
+  else if (e.key==='Enter') submitAnswer();
+});
+
+// ══════════════════════════════════
+//  SWIPE TO CONTINUE (practice wrong)
+// ══════════════════════════════════
+(function initSwipe() {
+  const el = document.getElementById('screen-quiz');
+  let startX = 0, startY = 0;
+  el.addEventListener('touchstart', e => {
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+  }, { passive: true });
+  el.addEventListener('touchend', e => {
+    if (!session.awaitingSwipe) return;
+    const dx = e.changedTouches[0].clientX - startX;
+    const dy = e.changedTouches[0].clientY - startY;
+    // Swipe left: horizontal movement > 50px, not primarily vertical
+    if (dx < -50 && Math.abs(dy) < 100) {
+      session.swipeCallback && session.swipeCallback();
+    }
+  }, { passive: true });
+})();
+
+// ══════════════════════════════════
+//  TABLE PICKER BUILD
+// ══════════════════════════════════
+(function buildTablePicker() {
+  const grid    = document.getElementById('table-grid');
+  const countEl = document.getElementById('table-count');
+  const btnMap  = {}; // number → button element
+
+  const AVAILABLE = [2,3,4,5,6,7,8,9,11,12,13,14,15,16,17,18,19,20];
+
+  function syncUI() {
+    const n = state.focusTables.size;
+    AVAILABLE.forEach(i => btnMap[i].classList.toggle('selected', state.focusTables.has(i)));
+    countEl.textContent = n === 0 ? 'Select at least one table'
+      : n === AVAILABLE.length ? 'All tables selected'
+      : n === 1 ? '1 table selected'
+      : `${n} tables selected`;
+    countEl.style.color = n === 0 ? 'var(--red)' : 'var(--muted)';
+  }
+
+  function toggleTable(n) {
+    if (state.focusTables.has(n)) {
+      if (state.focusTables.size === 1) return;
+      state.focusTables.delete(n);
+    } else {
+      state.focusTables.add(n);
+    }
+    syncUI();
+  }
+
+  function wire(btn, fn) {
+    let tf = false;
+    btn.addEventListener('touchstart', e => { e.preventDefault(); tf = true; fn(); }, {passive:false});
+    btn.addEventListener('click', () => { if(tf){tf=false;return;} fn(); });
+  }
+
+  // Number buttons (skip 1 and 10)
+  AVAILABLE.forEach(n => {
+    const btn = document.createElement('button');
+    btn.className = 'table-btn selected';
+    btn.textContent = n; btn.type = 'button';
+    btnMap[n] = btn;
+    wire(btn, () => toggleTable(n));
+    grid.appendChild(btn);
+  });
+
+  // Action buttons
+  wire(document.getElementById('btn-all-tables'), () => {
+    AVAILABLE.forEach(i => state.focusTables.add(i));
+    syncUI();
+  });
+  wire(document.getElementById('btn-hard-tables'), () => {
+    state.focusTables.clear();
+    for (let i = 11; i <= 20; i++) state.focusTables.add(i);
+    syncUI();
+  });
+  wire(document.getElementById('btn-clear-tables'), () => {
+    state.focusTables.clear();
+    state.focusTables.add(2);
+    syncUI();
+  });
+
+  syncUI();
+})();
+
+// ══════════════════════════════════
+//  DARK MODE
+// ══════════════════════════════════
+(function initDarkMode() {
+  const html   = document.documentElement;
+  const btn    = document.getElementById('dark-toggle');
+  const stored = localStorage.getItem('mathpilot_theme');
+
+  // Apply saved preference or system preference
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const isDark = stored ? stored === 'dark' : prefersDark;
+  if (isDark) html.setAttribute('data-theme', 'dark');
+  btn.textContent = isDark ? '☀️' : '🌙';
+
+  function toggle() {
+    const nowDark = html.getAttribute('data-theme') === 'dark';
+    if (nowDark) {
+      html.removeAttribute('data-theme');
+      btn.textContent = '🌙';
+      localStorage.setItem('mathpilot_theme', 'light');
+    } else {
+      html.setAttribute('data-theme', 'dark');
+      btn.textContent = '☀️';
+      localStorage.setItem('mathpilot_theme', 'dark');
+    }
+  }
+
+  let tf = false;
+  btn.addEventListener('touchstart', e => { e.preventDefault(); tf = true; toggle(); }, {passive:false});
+  btn.addEventListener('click', () => { if(tf){tf=false;return;} toggle(); });
+})();
+
+// ══════════════════════════════════
+//  INIT
+// ══════════════════════════════════
+renderHome();
+
+// Register service worker
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+</script>
+<!-- ════════ CM EXAM ════════ -->
+<div class="screen" id="screen-cm">
+
+  <div class="cm-header">
+    <button class="back-btn" onclick="quitCM()">←</button>
+    <div class="cm-q-info">
+      <div class="cm-qnum" id="cm-qnum">Q 1 / 10</div>
+      <div class="cm-qlabel" id="cm-qlabel">Chain Calculation</div>
+    </div>
+    <div class="cm-badge" id="cm-badge">CM1</div>
+    <div class="cm-timer" id="cm-timer">3:30</div>
+  </div>
+
+  <div class="progress-track">
+    <div class="progress-fill" id="cm-progress-fill" style="width:0%"></div>
+  </div>
+
+  <div class="cm-equation-wrap">
+    <div class="cm-equation" id="cm-equation">...</div>
+  </div>
+
+  <!-- CM1: number pad -->
+  <div id="cm1-input-section">
+    <div class="cm-answer-display empty" id="cm-answer-display">—</div>
+    <div class="cm-numpad">
+      <button class="cm-key" onclick="cmNum('7')">7</button>
+      <button class="cm-key" onclick="cmNum('8')">8</button>
+      <button class="cm-key" onclick="cmNum('9')">9</button>
+      <button class="cm-key" onclick="cmNum('4')">4</button>
+      <button class="cm-key" onclick="cmNum('5')">5</button>
+      <button class="cm-key" onclick="cmNum('6')">6</button>
+      <button class="cm-key" onclick="cmNum('1')">1</button>
+      <button class="cm-key" onclick="cmNum('2')">2</button>
+      <button class="cm-key" onclick="cmNum('3')">3</button>
+      <button class="cm-key functional" onclick="cmToggleNeg()">±</button>
+      <button class="cm-key" onclick="cmNum('0')">0</button>
+      <button class="cm-key functional" onclick="cmBackspace()">⌫</button>
+    </div>
+  </div>
+
+  <!-- CM2: interval selection -->
+  <div id="cm2-interval-section" style="display:none">
+    <div class="cm-interval-list" id="cm-interval-list"></div>
+  </div>
+
+  <button class="cm-next-btn" onclick="cmNext()">Suivant →</button>
+</div>
+
+<!-- ════════ EXAM RESULTS ════════ -->
+<div class="screen" id="screen-exam-results">
+  <div class="exam-results-inner">
+    <div class="er-type-badge" id="er-type">CM1</div>
+    <div class="er-grade" id="er-grade">A</div>
+    <div class="er-grade-label" id="er-grade-label">Good — On Target</div>
+
+    <div class="er-score-grid">
+      <div class="er-stat-card">
+        <div class="er-stat-num" id="er-score">—</div>
+        <div class="er-stat-lbl">Correct</div>
+      </div>
+      <div class="er-stat-card">
+        <div class="er-stat-num" id="er-acc">—</div>
+        <div class="er-stat-lbl">Accuracy</div>
+      </div>
+      <div class="er-stat-card">
+        <div class="er-stat-num" id="er-avg">—</div>
+        <div class="er-stat-lbl">Avg / Q</div>
+      </div>
+    </div>
+
+    <div class="er-section-label">By operation</div>
+    <div class="er-op-grid" id="er-op-grid"></div>
+
+    <div class="er-divider"></div>
+    <div class="er-section-label">Speed review</div>
+    <div class="recap-section" id="er-recap"></div>
+
+    <div class="er-btn-row">
+      <button class="btn-outline" id="er-retry-btn" onclick="startCM(cmState.type)">↩ Try Again</button>
+      <button class="btn-primary" onclick="showScreen('home')">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sprint summary overlay -->
+<div id="sprint-summary-overlay">
+  <div class="ss-inner">
+    <div class="ss-score-wrap">
+      <div class="ss-score" id="ss-score">0</div>
+      <div class="ss-score-label">questions answered</div>
+    </div>
+    <div class="ss-first-try" id="ss-first-try"></div>
+    <div class="ss-badge" id="ss-badge"></div>
+    <div class="ss-divider"></div>
+    <div class="ss-section-label">Speed by operation</div>
+    <div id="ss-insights"></div>
+    <div class="ss-divider"></div>
+    <div class="ss-section-label">Speed review</div>
+    <div class="recap-section" id="ss-recap"></div>
+    <button class="btn-primary ss-ok-btn" onclick="closeSprintSummary()">OK — Back to Home</button>
+  </div>
+</div>
+
+<!-- Practice complete overlay -->
+<div id="practice-complete-overlay">
+  <div class="pc-inner">
+    <div class="pc-check">✅</div>
+    <div class="pc-label">Session complete</div>
+    <div id="pc-time">0:00</div>
+    <div id="pc-badge"></div>
+    <div id="pc-diff"></div>
+    <div class="ss-divider" id="pc-recap-divider"></div>
+    <div class="ss-section-label" id="pc-recap-label">Speed review</div>
+    <div class="recap-section" id="pc-recap"></div>
+    <button class="btn-primary" style="margin-top:16px;width:100%" onclick="closeSessionRecap()">OK — Back to Home</button>
+  </div>
+</div>
+
+</body>
+</html>
