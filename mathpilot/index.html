@@ -721,6 +721,35 @@ header {
 }
 .cm-next-btn:active { opacity: 0.85; }
 
+/* ─── CM3 multi-select ─── */
+.cm-interval-btn.cm3-selected {
+  border-color: #7c3aed; background: rgba(124,58,237,0.12); color: #7c3aed;
+}
+.cm-interval-btn.cm3-noans { font-style: italic; }
+.cm-interval-btn.cm3-noans.cm3-selected { border-color: var(--muted); background: var(--border); color: var(--text); }
+#cm3-interval-list { padding: 8px 16px; display: flex; flex-direction: column; gap: 7px; }
+
+/* ─── CM4 equation display ─── */
+#cm4-eq-section {
+  padding: 14px 20px 8px; flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+}
+.cm4-eq-box {
+  background: var(--card); border-radius: 14px; padding: 16px 20px;
+  border: 1.5px solid var(--border); width: 100%;
+  box-shadow: 0 2px 8px var(--shadow);
+}
+.cm4-eq-line {
+  font-size: clamp(13px, 3.5vw, 18px); font-weight: 800;
+  color: var(--text); line-height: 2; font-variant-numeric: tabular-nums;
+  text-align: center; border-bottom: 1px solid var(--border); padding: 2px 0;
+}
+.cm4-eq-line:last-of-type { border-bottom: none; }
+.cm4-question-var {
+  margin-top: 12px; color: var(--accent); font-weight: 900;
+  font-size: clamp(15px, 4vw, 20px); text-align: center; letter-spacing: 0.05em;
+}
+
 /* ─── PILOTEST EXAM HOME CARD ─── */
 .exam-home-card {
   background: var(--card); border-radius: var(--radius);
@@ -933,16 +962,24 @@ header {
   <!-- Pilotest Exam Mode -->
   <div class="exam-home-card" style="margin-top:24px">
     <div class="exam-home-label">🎯 Pilotest Exam Mode</div>
-    <div class="exam-home-title">Calcul Mental — Real Test Conditions</div>
-    <div class="exam-home-desc">Replicate the exact AF Cadet timed test. Each question has its own countdown — just like the real thing. Use this when you feel ready to measure yourself.</div>
-    <div class="exam-btn-row">
-      <button class="exam-mode-btn cm1" onclick="startCM('cm1')">
+    <div class="exam-home-title">Calcul Mental — Conditions réelles</div>
+    <div class="exam-home-desc">Réplique exacte des épreuves Psy0/Psy1 Air France. Entraîne-toi jusqu'à devenir très forte sur chaque type.</div>
+    <div class="exam-btn-row" style="flex-wrap:wrap;gap:8px">
+      <button class="exam-mode-btn cm1" onclick="startCM('cm1')" style="min-width:calc(50% - 4px);flex:none">
         <div class="exam-btn-title">CM1</div>
-        <div class="exam-btn-sub">Add + Sub<br>8 sec/question<br>40 questions</div>
+        <div class="exam-btn-sub">Chaîne add/sub<br>Entrer le résultat<br>10 q · 3min30</div>
       </button>
-      <button class="exam-mode-btn cm2" onclick="startCM('cm2')">
+      <button class="exam-mode-btn cm2" onclick="startCM('cm2')" style="min-width:calc(50% - 4px);flex:none;border-left-color:var(--red)">
         <div class="exam-btn-title">CM2</div>
-        <div class="exam-btn-sub">All 4 ops<br>10 sec/question<br>40 questions</div>
+        <div class="exam-btn-sub">Plus petit intervalle<br>Sélectionner 1 option<br>10 q · 6min</div>
+      </button>
+      <button class="exam-mode-btn cm1" onclick="startCM('cm3')" style="min-width:calc(50% - 4px);flex:none;border-left-color:#7c3aed">
+        <div class="exam-btn-title" style="color:#7c3aed">CM3</div>
+        <div class="exam-btn-sub">Tous les intervalles<br>Sélectionner TOUT<br>10 q · 4min</div>
+      </button>
+      <button class="exam-mode-btn cm1" onclick="startCM('cm4')" style="min-width:calc(50% - 4px);flex:none;border-left-color:#065f46">
+        <div class="exam-btn-title" style="color:#065f46">CM4</div>
+        <div class="exam-btn-sub">Système d'équations<br>Trouver A<br>12 q · 8min</div>
       </button>
     </div>
   </div>
@@ -2082,8 +2119,10 @@ function hideCorrectReveal() {
 //  CM2: chain add/sub → pick smallest interval, 10 q / 6:00
 // ══════════════════════════════════
 const CM_CFG = {
-  cm1: { qCount:10, totalSec:210, label:'CM1', type:'input'    },
-  cm2: { qCount:10, totalSec:360, label:'CM2', type:'interval' },
+  cm1: { qCount:10, totalSec:210, label:'CM1', type:'input'          },
+  cm2: { qCount:10, totalSec:360, label:'CM2', type:'interval'       },
+  cm3: { qCount:10, totalSec:240, label:'CM3', type:'multi-interval' },
+  cm4: { qCount:12, totalSec:480, label:'CM4', type:'equations'      },
 };
 
 let activityView = '14d'; // '14d' | 'month'
@@ -2102,7 +2141,8 @@ let cmState = {
   remaining: 0,
   timerInterval: null,
   inputVal: '',
-  selectedIntervalIdx: null,
+  selectedIntervalIdx: null,   // CM2: single-select index
+  selectedIntervalSet: new Set(), // CM3: multi-select indices
   qStart: 0,
 };
 
@@ -2168,21 +2208,114 @@ function fmtInterval([lo, hi]) {
   return `[${lo}, ${hi}]`;
 }
 
+// ── CM3: generate intervals where user must select ALL that contain answer ──
+function genCM3Intervals(answer) {
+  const intervals = [];
+  // 1-3 intervals that contain the answer
+  const containCount = rand(1, 3);
+  let safety = 0;
+  while (intervals.length < containCount && safety++ < 40) {
+    const w = rand(50, 140);
+    const margin = rand(5, w - 5);
+    const lo = answer - margin, hi = lo + w;
+    if (!intervals.some(x => Math.abs(x[0] - lo) < 8)) intervals.push([lo, hi]);
+  }
+  // Fill to 7 with non-containing intervals
+  safety = 0;
+  while (intervals.length < 7 && safety++ < 100) {
+    const w = rand(35, 110);
+    const offset = rand(Math.ceil(w * 0.2) + 8, Math.ceil(w * 1.5) + 60);
+    const [lo, hi] = Math.random() < 0.5
+      ? [answer + offset, answer + offset + w]
+      : [answer - offset - w, answer - offset];
+    if (!intervals.some(x => Math.abs(x[0] - lo) < 8)) intervals.push([lo, hi]);
+  }
+  // Shuffle
+  for (let i = intervals.length - 1; i > 0; i--) {
+    const j = rand(0, i); [intervals[i], intervals[j]] = [intervals[j], intervals[i]];
+  }
+  // Compute correct set after shuffle
+  const correctSet = new Set();
+  intervals.forEach(([lo, hi], idx) => { if (answer >= lo && answer <= hi) correctSet.add(idx); });
+  return { intervals, correctSet };
+}
+
+// ── CM4: generate equation system ──
+function randNonZero(min, max) { let v; do { v = rand(min, max); } while (v === 0); return v; }
+
+function fmtTerms(terms) {
+  // terms: [{coeff, varName}] — varName='' for a constant
+  let result = '', first = true;
+  terms.forEach(({coeff, varName}) => {
+    if (coeff === 0) return;
+    const absc = Math.abs(coeff);
+    const sign = coeff > 0 ? '+' : '-';
+    const numStr = varName ? (absc === 1 ? '' : String(absc)) : String(absc);
+    const part = numStr + varName;
+    if (first) { result = (coeff < 0 ? '-' : '') + part; first = false; }
+    else { result += ' ' + sign + ' ' + part; }
+  });
+  return result || '0';
+}
+
+function genEquationQ() {
+  let B, C, A, n1, k1, n2, a3, bB, c3, k3, k_r;
+  let tries = 0;
+  do {
+    B = randNonZero(-9, 9); C = randNonZero(-9, 9); A = randNonZero(-10, 10);
+    n1 = randNonZero(-9, 9); k1 = rand(-18, 18);
+    n2 = randNonZero(-9, 9);
+    a3 = rand(2, 9); bB = randNonZero(-6, 6); c3 = randNonZero(-5, 5); k3 = rand(-15, 15);
+    k_r = a3 * A + c3 * C + k3 - bB * B;
+    const rhs1 = n1 * B + k1, rhs2 = n2 * C;
+    if (Math.abs(rhs1) > 180 || Math.abs(rhs2) > 180 || Math.abs(k_r) > 280) continue;
+    tries++;
+    if (tries > 1) break;
+  } while (tries < 60);
+
+  const rhs1 = n1 * B + k1, rhs2 = n2 * C;
+  const lhs3 = fmtTerms([{coeff:a3,varName:'A'},{coeff:c3,varName:'C'},{coeff:k3,varName:''}]);
+  const rhs3 = fmtTerms([{coeff:bB,varName:'B'},{coeff:k_r,varName:''}]);
+
+  return {
+    answer: A,
+    op: 'eqsys',
+    label: 'Équations',
+    equations: [
+      fmtTerms([{coeff:n1,varName:'B'},{coeff:k1,varName:''}]) + ' = ' + rhs1,
+      fmtTerms([{coeff:n2,varName:'C'}]) + ' = ' + rhs2,
+      lhs3 + ' = ' + rhs3,
+    ],
+    text: `Système d'équations · A = ?`,
+  };
+}
+
 // ── Start / Load ──
 function startCM(type) {
   const cfg = CM_CFG[type];
   cmState.type        = type;
-  const targetPerQ    = type === 'cm1' ? 18 : 30; // 3:30/10q vs 6:00/10q with buffer
-  cmState.questions   = Array.from({length: cfg.qCount}, () => ({ ...genChainQ(), targetSec: targetPerQ }));
+  const targetPerQ    = type === 'cm1' ? 18 : type === 'cm4' ? 32 : 24;
+  cmState.questions   = Array.from({length: cfg.qCount}, () => {
+    const q = type === 'cm4' ? genEquationQ() : genChainQ();
+    return { ...q, targetSec: targetPerQ };
+  });
   cmState.index       = 0;
   cmState.answers     = [];
   cmState.remaining   = cfg.totalSec;
   cmState.inputVal    = '';
-  cmState.selectedIntervalIdx = null;
+  cmState.selectedIntervalIdx  = null;
+  cmState.selectedIntervalSet  = new Set();
 
   document.getElementById('cm-badge').textContent = cfg.label;
-  document.getElementById('cm-badge').style.background = type === 'cm2' ? 'var(--red)' : 'var(--accent)';
-  document.getElementById('cm-qlabel').textContent = type === 'cm2' ? 'Sélectionner l\'intervalle' : 'Calculer le résultat';
+  document.getElementById('cm-badge').style.background =
+    type === 'cm2' ? 'var(--red)' :
+    type === 'cm3' ? '#7c3aed' :
+    type === 'cm4' ? '#065f46' : 'var(--accent)';
+  document.getElementById('cm-qlabel').textContent =
+    type === 'cm2' ? 'Plus petit intervalle' :
+    type === 'cm3' ? 'Sélectionner TOUS les intervalles' :
+    type === 'cm4' ? 'Trouver la valeur de A' :
+    'Calculer le résultat';
 
   showScreen('cm');
   loadCMQuestion();
@@ -2194,26 +2327,55 @@ function loadCMQuestion() {
   const q   = cmState.questions[cmState.index];
   cmState.qStart = Date.now();
   cmState.inputVal = '';
-  cmState.selectedIntervalIdx = null;
+  cmState.selectedIntervalIdx  = null;
+  cmState.selectedIntervalSet  = new Set();
 
-  document.getElementById('cm-qnum').textContent         = `Q ${cmState.index + 1} / ${cfg.qCount}`;
+  document.getElementById('cm-qnum').textContent          = `Q ${cmState.index + 1} / ${cfg.qCount}`;
   document.getElementById('cm-progress-fill').style.width = (cmState.index / cfg.qCount * 100) + '%';
-  document.getElementById('cm-equation').textContent     = q.text;
+
+  // Reset visibility of all sections
+  document.getElementById('cm-equation-wrap').style.display    = '';
+  document.getElementById('cm1-input-section').style.display   = 'none';
+  document.getElementById('cm2-interval-section').style.display = 'none';
+  document.getElementById('cm3-interval-section').style.display = 'none';
+  document.getElementById('cm4-eq-section').style.display       = 'none';
 
   if (cmState.type === 'cm1') {
+    document.getElementById('cm-equation').textContent = q.text;
     document.getElementById('cm1-input-section').style.display = '';
-    document.getElementById('cm2-interval-section').style.display = 'none';
     updateCMDisplay();
-  } else {
-    document.getElementById('cm1-input-section').style.display = 'none';
+
+  } else if (cmState.type === 'cm2') {
+    document.getElementById('cm-equation').textContent = q.text;
     document.getElementById('cm2-interval-section').style.display = '';
-    // Generate and render intervals
     const { intervals, correctIdx } = genCM2Intervals(q.answer);
     q._intervals  = intervals;
     q._correctIdx = correctIdx;
     document.getElementById('cm-interval-list').innerHTML = intervals.map((iv, i) =>
       `<button class="cm-interval-btn" id="cm-iv-${i}" onclick="cmSelectInterval(${i})">${i+1})  ${fmtInterval(iv)}</button>`
     ).join('');
+
+  } else if (cmState.type === 'cm3') {
+    document.getElementById('cm-equation').textContent = q.text;
+    document.getElementById('cm3-interval-section').style.display = '';
+    const { intervals, correctSet } = genCM3Intervals(q.answer);
+    q._intervals  = intervals;
+    q._correctSet = correctSet;
+    q._noAnsIdx   = intervals.length; // "Pas de réponse" is the last index
+    document.getElementById('cm3-interval-list').innerHTML =
+      intervals.map((iv, i) =>
+        `<button class="cm-interval-btn" onclick="cmToggleInterval(${i})">${i+1})  ${fmtInterval(iv)}</button>`
+      ).join('') +
+      `<button class="cm-interval-btn cm3-noans" onclick="cmToggleInterval(${q._noAnsIdx})">${intervals.length+1})  Pas de réponse</button>`;
+
+  } else if (cmState.type === 'cm4') {
+    document.getElementById('cm-equation-wrap').style.display = 'none';
+    document.getElementById('cm4-eq-section').style.display   = '';
+    document.getElementById('cm1-input-section').style.display = '';
+    document.getElementById('cm4-equations').innerHTML =
+      q.equations.map(e => `<div class="cm4-eq-line">${e}</div>`).join('');
+    cmState.inputVal = '';
+    updateCMDisplay();
   }
 }
 
@@ -2263,8 +2425,33 @@ function updateCMDisplay() {
 // ── Interval selection (CM2) ──
 function cmSelectInterval(idx) {
   cmState.selectedIntervalIdx = idx;
-  document.querySelectorAll('.cm-interval-btn').forEach((btn, i) => {
+  document.querySelectorAll('#cm-interval-list .cm-interval-btn').forEach((btn, i) => {
     btn.className = 'cm-interval-btn' + (i === idx ? ' selected' : '');
+  });
+}
+
+// ── Multi-select intervals (CM3) ──
+function cmToggleInterval(idx) {
+  const q = cmState.questions[cmState.index];
+  const noAnsIdx = q._noAnsIdx;
+  const sel = cmState.selectedIntervalSet;
+
+  if (idx === noAnsIdx) {
+    // "Pas de réponse": toggle and clear all other selections
+    if (sel.has(noAnsIdx)) { sel.delete(noAnsIdx); }
+    else { sel.clear(); sel.add(noAnsIdx); }
+  } else {
+    sel.delete(noAnsIdx); // uncheck "Pas de réponse" if any interval is selected
+    if (sel.has(idx)) { sel.delete(idx); } else { sel.add(idx); }
+  }
+
+  // Refresh button styles
+  document.querySelectorAll('#cm3-interval-list .cm-interval-btn').forEach((btn, i) => {
+    const isNoAns = i === noAnsIdx;
+    const isSel   = sel.has(i);
+    btn.className = 'cm-interval-btn' +
+      (isNoAns ? ' cm3-noans' : '') +
+      (isSel   ? ' cm3-selected' : '');
   });
 }
 
@@ -2272,27 +2459,37 @@ function cmSelectInterval(idx) {
 function cmNext() {
   const q = cmState.questions[cmState.index];
   const elapsed = (Date.now() - cmState.qStart) / 1000;
-  let correct = false, userAns = null;
+  let correct = false, userAns = null, userAnsText = null, timeout = false;
 
-  if (cmState.type === 'cm1') {
+  if (cmState.type === 'cm1' || cmState.type === 'cm4') {
     userAns = cmState.inputVal !== '' ? parseInt(cmState.inputVal, 10) : null;
     correct = userAns === q.answer;
-  } else {
+    timeout = userAns === null;
+    userAnsText = userAns;
+
+  } else if (cmState.type === 'cm2') {
     const sel = cmState.selectedIntervalIdx;
     userAns = sel !== null ? sel : null;
     correct = sel !== null && sel === q._correctIdx;
+    timeout = sel === null;
+    userAnsText = sel !== null ? fmtInterval(q._intervals[sel]) : null;
+
+  } else if (cmState.type === 'cm3') {
+    const sel = cmState.selectedIntervalSet;
+    const noAnsIdx = q._noAnsIdx;
+    const noAnsSel = sel.has(noAnsIdx);
+    timeout = sel.size === 0;
+    // Correct: selected set must match correctSet exactly (ignoring noAns)
+    const selectedIntervals = new Set([...sel].filter(i => i !== noAnsIdx));
+    const correctSet = q._correctSet;
+    correct = selectedIntervals.size === correctSet.size &&
+              [...selectedIntervals].every(i => correctSet.has(i)) &&
+              (correctSet.size > 0 ? !noAnsSel : noAnsSel);
+    userAns = [...sel];
+    userAnsText = [...sel].map(i => i === noAnsIdx ? 'Pas de réponse' : fmtInterval(q._intervals[i])).join(', ') || '—';
   }
 
-  cmState.answers.push({
-    q,
-    userAns,
-    correct,
-    elapsed,
-    timeout: userAns === null,
-    // for recap display
-    userAnsText: cmState.type === 'cm2' && userAns !== null
-      ? fmtInterval(q._intervals[userAns]) : userAns
-  });
+  cmState.answers.push({ q, userAns, correct, elapsed, timeout, userAnsText });
 
   cmState.index++;
   const cfg = CM_CFG[cmState.type];
@@ -2332,13 +2529,13 @@ function endCM() {
   recordSessionAnswers(cmState.answers);
   recordActivity(); updateStreak(); saveStats();
 
-  // Grade thresholds for 10-question test
+  // Grade thresholds — proportional (90/70/50/30 %) so CM4's 12 q grades fairly
   let grade, gradeLabel, gradeColor;
-  if      (correct >= 9)  { grade='S'; gradeLabel='Excellent — Test-Ready';  gradeColor='var(--accent)'; }
-  else if (correct >= 7)  { grade='A'; gradeLabel='Good — On Target';        gradeColor='var(--green)';  }
-  else if (correct >= 5)  { grade='B'; gradeLabel='Passing — Keep Pushing';  gradeColor='#f59e0b';       }
-  else if (correct >= 3)  { grade='C'; gradeLabel='Below AF Target';         gradeColor='#f97316';       }
-  else                    { grade='D'; gradeLabel='Keep Practicing';         gradeColor='var(--red)';    }
+  if      (pct >= 90) { grade='S'; gradeLabel='Excellent — Test-Ready';  gradeColor='var(--accent)'; }
+  else if (pct >= 70) { grade='A'; gradeLabel='Good — On Target';        gradeColor='var(--green)';  }
+  else if (pct >= 50) { grade='B'; gradeLabel='Passing — Keep Pushing';  gradeColor='#f59e0b';       }
+  else if (pct >= 30) { grade='C'; gradeLabel='Below AF Target';         gradeColor='#f97316';       }
+  else                { grade='D'; gradeLabel='Keep Practicing';         gradeColor='var(--red)';    }
 
   document.getElementById('er-type').textContent        = cfg.label;
   document.getElementById('er-grade').textContent       = grade;
@@ -2348,13 +2545,20 @@ function endCM() {
   document.getElementById('er-acc').textContent         = `${pct}%`;
   document.getElementById('er-avg').textContent         = `${avgTime}s`;
 
-  // For CM: per-op breakdown replaced by time distribution
+  // Per-CM breakdown
+  const typeNames = {
+    cm1: 'Chaîne add/sub — Résultat',
+    cm2: 'Chaîne add/sub — Plus petit intervalle',
+    cm3: 'Chaîne add/sub — Tous les intervalles',
+    cm4: 'Système d\'équations — Trouver A',
+  };
+  const slowThreshold = cmState.type === 'cm1' ? 21 : cmState.type === 'cm4' ? 40 : 36;
   const wrongQs  = answers.filter(a => !a.correct);
-  const slowQs   = answers.filter(a => a.correct && a.elapsed > (cmState.type === 'cm1' ? 21 : 36));
+  const slowQs   = answers.filter(a => a.correct && a.elapsed > slowThreshold);
   document.getElementById('er-op-grid').innerHTML =
     `<div class="er-op-card" style="grid-column:span 2">
-       <div class="er-op-name">Chain Calculation (add/sub)</div>
-       <div class="er-op-vals" style="color:${correct >= 7 ? 'var(--green)' : 'var(--red)'}">
+       <div class="er-op-name">${typeNames[cmState.type]}</div>
+       <div class="er-op-vals" style="color:${pct >= 70 ? 'var(--green)' : 'var(--red)'}">
          ${correct}/${total} correct · avg ${avgTime}s/question
        </div>
      </div>
@@ -2371,9 +2575,9 @@ function endCM() {
        </div>
      </div>`;
 
-  // Build recap — adapt answers for buildRecapHTML (expects q.text, q.answer, correct, elapsed)
+  // Build recap — adapt answers for buildRecapHTML
   session.answers = answers.map(a => ({
-    q: { ...a.q, op: 'chain' },
+    q: { ...a.q, op: a.q.op || 'chain' },
     userAns: a.userAns,
     correct: a.correct,
     elapsed: a.elapsed,
@@ -4109,9 +4313,20 @@ if ('serviceWorker' in navigator) {
     </div>
   </div>
 
-  <!-- CM2: interval selection -->
+  <!-- CM2: single-select interval -->
   <div id="cm2-interval-section" style="display:none">
     <div class="cm-interval-list" id="cm-interval-list"></div>
+  </div>
+
+  <!-- CM3: multi-select all intervals -->
+  <div id="cm3-interval-section" style="display:none">
+    <div id="cm3-interval-list"></div>
+  </div>
+
+  <!-- CM4: equation system display -->
+  <div id="cm4-eq-section" style="display:none">
+    <div class="cm4-eq-box" id="cm4-equations"></div>
+    <div class="cm4-question-var">A = ?</div>
   </div>
 
   <button class="cm-next-btn" onclick="cmNext()">Suivant →</button>
